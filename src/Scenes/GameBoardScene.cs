@@ -45,7 +45,21 @@ internal sealed class GameBoardScene : IScene
     private string _sortLabel = "";
     private string _sortKey = "";
 
-    private readonly Dictionary<(CardDefinition Card, string Key, int Width), float> _visible = [];
+    // What the hand's sort needs shown of each card, by card id and sort key; the cards in hand it was last worked out
+    // for, and the spread it gave, which only change with the hand or the sort.
+    private readonly Dictionary<(string Id, string Key), float> _visible = [];
+    private CardDefinition[] _spreadHand = [];
+    private string _spreadKey = "";
+    private float _spread;
+    private int _spreadHandWidth;
+    // Positions that are the same all match, in design pixels; worked out when first asked and kept until the next match.
+    private float? _columnX;
+    private int? _slotsLeft;
+    private int? _opponentSlotsTop;
+    private int? _playerSlotsTop;
+    private readonly float?[] _portraitCentreY = new float?[2];
+    private (string Words, TurnPhase? Phase)[]? _phaseNames;
+    private (float Left, float Total)? _phaseStrip;
     private bool _sortDescending = true;
     // How long the card now being dragged has been in the air.
     private float _afloat;
@@ -118,6 +132,7 @@ internal sealed class GameBoardScene : IScene
         _behavior = _data.LoadBehavior(opponent);
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules), _data.LoadDeck(opponent, rules), _random);
         _sleep.Fades.Clear();
+        ForgetLayout();
         _stackFrom.Clear();
         _stackWait = TimeSpan.Zero;
         _raise.Clear();
@@ -132,6 +147,23 @@ internal sealed class GameBoardScene : IScene
         _spell = null;
         _wait = TimeSpan.Zero;
         _phaseBox = null;
+    }
+
+    /// <summary>
+    /// Forgets the positions kept for the last match. They depend on the two portraits, the settings and the rules, none
+    /// of which change during a match.
+    /// </summary>
+    private void ForgetLayout()
+    {
+        _columnX = null;
+        _slotsLeft = null;
+        _opponentSlotsTop = null;
+        _playerSlotsTop = null;
+        Array.Clear(_portraitCentreY);
+        _phaseNames = null;
+        _phaseStrip = null;
+        _spreadHand = [];
+        _visible.Clear();
     }
 
     /// <summary>Where things go on the board.</summary>
@@ -642,7 +674,9 @@ internal sealed class GameBoardScene : IScene
     /// badge is a corner margin away. Both portraits share it so they line up.
     /// </summary>
     /// <returns>The x position in design pixels.</returns>
-    private float ColumnX()
+    private float ColumnX() => _columnX ??= ComputeColumnX();
+
+    private float ComputeColumnX()
     {
         float reach = 0;
         PileBadges piles = Style.PileBadges;
@@ -719,7 +753,9 @@ internal sealed class GameBoardScene : IScene
     /// </summary>
     /// <param name="side">The side the portrait is on.</param>
     /// <returns>The y position in design pixels.</returns>
-    private float PortraitCentreY(Side side)
+    private float PortraitCentreY(Side side) => _portraitCentreY[(int)side] ??= ComputePortraitCentreY(side);
+
+    private float ComputePortraitCentreY(Side side)
     {
         PanelStyle panel = Style.Panel;
         ManaBadge manaBox = Style.ManaBadge;
@@ -976,12 +1012,14 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>The phases to show, each with the game's turn state it is lit during, if it has one.</summary>
-    private (string Words, TurnPhase? Phase)[] PhaseNames() => [.. _settings.Text.Phases.Select(
+    private (string Words, TurnPhase? Phase)[] PhaseNames() => _phaseNames ??= [.. _settings.Text.Phases.Select(
         name => (name.Label, StateOf(name)))];
 
     /// <summary>Where the strip of phases starts, centred across the slots, and how long it is.</summary>
     /// <returns>The left edge and the length in design pixels.</returns>
-    private (float Left, float Total) PhaseStrip()
+    private (float Left, float Total) PhaseStrip() => _phaseStrip ??= ComputePhaseStrip();
+
+    private (float Left, float Total) ComputePhaseStrip()
     {
         TurnPhaseStyle style = Style.Phases;
         (string Words, TurnPhase? Phase)[] phases = PhaseNames();
@@ -1490,17 +1528,19 @@ internal sealed class GameBoardScene : IScene
     private int HandCardHeight => BoardGeometry.HandCardHeight(Layout, HandCardWidth);
 
     /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
-    private int OpponentSlotsTop() => (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
+    private int OpponentSlotsTop() => _opponentSlotsTop ??= (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
 
     /// <summary>The top of the player's slots: as far under the dividing line as the opponent's are above it.</summary>
-    private int PlayerSlotsTop() => SplitY() + (SplitY() - (OpponentSlotsTop() + Layout.SlotHeight));
+    private int PlayerSlotsTop() => _playerSlotsTop ??= SplitY() + (SplitY() - (OpponentSlotsTop() + Layout.SlotHeight));
 
     /// <summary>
     /// The left edge of the rows of slots: they are centred across the space between the portraits' column and
     /// the window's right side.
     /// </summary>
     /// <returns>The x position in design pixels.</returns>
-    private int SlotsLeft()
+    private int SlotsLeft() => _slotsLeft ??= ComputeSlotsLeft();
+
+    private int ComputeSlotsLeft()
     {
         float portraitsRight = ColumnX() + _sides.Values.Max(side => RingRadii(side.Portrait).Outer);
         int slots = _match.Rules.BoardSlots;
@@ -1571,16 +1611,40 @@ internal sealed class GameBoardScene : IScene
     /// <returns>The distance, in design pixels, between one card's left edge and the next's.</returns>
     private float HandVisibleWidth(int width)
     {
-        // A sort that tells no card from another shows nothing, so the hand keeps its full fan.
         IReadOnlyList<CardDefinition> hand = _match[Side.Player].Hand;
+        // Asked many times a frame, so the answer is kept for as long as the hand and the sort stay the same.
+        if (_spreadKey == _sortKey && _spreadHand.Length == hand.Count && _spreadHandWidth == width && SameCards(hand))
+            return _spread;
+
+        _spreadHand = [.. hand];
+        _spreadKey = _sortKey;
+        _spreadHandWidth = width;
+        return _spread = WorkOutHandVisibleWidth(hand, width);
+    }
+
+    /// <summary>Tells whether the hand holds the very cards the spread was last worked out for, in the same order.</summary>
+    private bool SameCards(IReadOnlyList<CardDefinition> hand)
+    {
+        for (int i = 0; i < _spreadHand.Length; i++)
+        {
+            if (!ReferenceEquals(_spreadHand[i], hand[i]))
+                return false;
+        }
+
+        return true;
+    }
+
+    private float WorkOutHandVisibleWidth(IReadOnlyList<CardDefinition> hand, int width)
+    {
+        // A sort that tells no card from another shows nothing, so the hand keeps its full fan.
         if (hand.All(card => HandSort.Compare(_sortKey, card, hand[0], _rarities) == 0))
             return width;
 
         float most = 0;
         foreach (CardDefinition card in hand)
         {
-            if (!_visible.TryGetValue((card, _sortKey, width), out float reach))
-                _visible[(card, _sortKey, width)] = reach = VisibleReach(card, width);
+            if (!_visible.TryGetValue((card.Id, _sortKey), out float reach))
+                _visible[(card.Id, _sortKey)] = reach = VisibleReach(card, width);
 
             most = Math.Max(most, reach);
         }

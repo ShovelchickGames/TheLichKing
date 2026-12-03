@@ -150,6 +150,11 @@ internal sealed class GameBoardScene : IScene
     /// <inheritdoc/>
     public bool ClosesOnQuit => _zoom is not null;
 
+    private bool _fullScreen;
+
+    /// <inheritdoc/>
+    public void SetFullScreen(bool fullScreen) => _fullScreen = fullScreen;
+
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
@@ -590,9 +595,26 @@ internal sealed class GameBoardScene : IScene
         // own with a transform that does not scale.
         SetTextTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: Matrix.Identity);
+        if (_fullScreen)
+            DrawBars(view);
         DrawHovered();
         DrawZoomed();
         _sprites.End();
+    }
+
+    /// <summary>Covers whatever lies outside the board, at its own ratio, with black, in window pixels.</summary>
+    /// <param name="view">The window's drawing area.</param>
+    private void DrawBars(Viewport view)
+    {
+        (float scale, Vector2 offset) = Fit();
+        int left = (int)MathF.Round(offset.X);
+        int top = (int)MathF.Round(offset.Y);
+        int right = left + (int)MathF.Round(_settings.DesignWidth * scale);
+        int bottom = top + (int)MathF.Round(_settings.DesignHeight * scale);
+        _sprites.Draw(_pixel, new Rectangle(0, 0, left, view.Height), Color.Black);
+        _sprites.Draw(_pixel, new Rectangle(right, 0, view.Width - right, view.Height), Color.Black);
+        _sprites.Draw(_pixel, new Rectangle(left, 0, right - left, top), Color.Black);
+        _sprites.Draw(_pixel, new Rectangle(left, bottom, right - left, view.Height - bottom), Color.Black);
     }
 
     /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
@@ -2232,6 +2254,10 @@ internal sealed class GameBoardScene : IScene
     /// <returns>An area at least as large as the board.</returns>
     private Rectangle Visible()
     {
+        // In full screen the board is all there is; the margin is black.
+        if (_fullScreen)
+            return new Rectangle(0, 0, _settings.DesignWidth, _settings.DesignHeight);
+
         (float scale, Vector2 offset) = Fit();
         int x = (int)MathF.Ceiling(offset.X / scale);
         int y = (int)MathF.Ceiling(offset.Y / scale);

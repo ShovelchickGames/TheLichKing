@@ -212,7 +212,7 @@ internal sealed record CardSet(CardDefinition[] Cards);
 /// its name with underscores for spaces, such as <c>DRGN-Flint_Urchin</c>.
 /// </summary>
 /// <param name="Name">The set's name, such as "The Dragon".</param>
-/// <param name="Code">The set's code: four capital letters or digits, such as "DRGN" or "ALP1".</param>
+/// <param name="Code">The set's code: four capital letters or digits, such as "DRGN" or "ALPH".</param>
 /// <param name="Cards">The cards the set prints.</param>
 /// <param name="Icon">
 /// The set's icon, an image in the set's folder, such as "Icon.png", drawn at the right of the type bar of its cards;

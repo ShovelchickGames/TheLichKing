@@ -19,7 +19,7 @@ Start *The Lich King*, game 5 in the series, from *The Dragon's* engine and cont
 
 ## Decisions and trade-offs
 
-- **All of The Dragon's content came across as the baseline:** Abbazagorath as the player with the Red Alpha One deck, Zombies, Rats and Bats as the opponents, the sets AlphaOne, TheRogue and TheDragon with their icons and art, every actor and mob, the frames, the eight phases, the hand, sorting, and life feedback. Nothing in it has been confirmed for *The Lich King*; it will change when the owner sets the story, player, opponents, colors and mechanics.
+- **All of The Dragon's content came across as the baseline:** Abbazagorath as the player with the Red Alpha deck, Zombies, Rats and Bats as the opponents, the sets Alpha, TheRogue and TheDragon with their icons and art, every actor and mob, the frames, the eight phases, the hand, sorting, and life feedback. Nothing in it has been confirmed for *The Lich King*; it will change when the owner sets the story, player, opponents, colors and mechanics.
 - **What 041 said to leave behind is still here** (the placeholder set icons, the unused Liberation Sans and Inconsolata Bold fonts, the switched-off sort-aware overlap, Rarity in the sort list, the five shown-only phases). Removing them is a change to the game, so it waits for the owner.
 - **The version is still 1.0.0.0** in the csproj, manifest and `ProjectInfo.cs`, as in *The Dragon*, and the README here says v1.0 with a 0.0 badge. None were changed.
 - **`src/AppData/README.md` came across as it was**, so its references to chapters (such as 037) mean *The Dragon's* chapters.

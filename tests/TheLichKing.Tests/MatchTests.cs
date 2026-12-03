@@ -314,21 +314,21 @@ public class MatchTests
         File.WriteAllText(Path.Combine(sets, name, name + ".json"), json);
     }
 
-    /// <summary>Alpha One carries over only color, type, cost and attack/defense, and shares no card name with another set.</summary>
+    /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with another set.</summary>
     [Fact]
-    public void AlphaOneHasItsOwnCards()
+    public void AlphaHasItsOwnCards()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        SetFile alpha = data.Load<SetFile>("Set/AlphaOne/AlphaOne.json").Validate("Set/AlphaOne/AlphaOne.json");
-        Assert.Equal(("Alpha One", "ALP1"), (alpha.Name, alpha.Code));
+        SetFile alpha = data.Load<SetFile>("Set/Alpha/Alpha.json").Validate("Set/Alpha/Alpha.json");
+        Assert.Equal(("Alpha", "ALPH"), (alpha.Name, alpha.Code));
         Assert.Equal(276, alpha.Cards.Length);
-        Assert.All(alpha.Cards, card => Assert.StartsWith("ALP1-", card.Id));
+        Assert.All(alpha.Cards, card => Assert.StartsWith("ALPH-", card.Id));
         Assert.Contains(alpha.Cards, card => card.Color == "Purple");
 
         var others = new HashSet<string>(
             Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Set"))
                 .Select(Path.GetFileName)
-                .Where(name => name != "AlphaOne")
+                .Where(name => name != "Alpha")
                 .SelectMany(name => data.Load<SetFile>($"Set/{name}/{name}.json").Cards)
                 .Select(card => card.Name));
         Assert.DoesNotContain(alpha.Cards, card => others.Contains(card.Name));

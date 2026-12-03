@@ -17,3 +17,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
 | 001 | 2026-12-03 | [Setting up from The Dragon](001-setup.md) | The Dragon's engine and content come across under the new name. |
+| 002 | 2026-12-03 | [Alpha, and a full screen with black bars](002-alpha-and-fullscreen.md) | The first set is renamed Alpha (ALPH); F11 gives a centered board with black bars. |

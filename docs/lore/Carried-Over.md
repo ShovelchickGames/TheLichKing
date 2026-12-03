@@ -10,7 +10,7 @@ What *The Lich King* starts with. Entries are marked **Canon**, **Proposed** or 
 | Each set lives in its own folder with its own icon and card art named by card id, and has a name and a four-capital set code; card id is `CODE-Card_Name`; a card name is one card in every set, and only art, frame and flavor differ | Canon |
 | A turn has eight phases: Start, Draw, Mana, Primary, Combat, Secondary, Cleanup and End (data-driven, will change) | Canon |
 | A side keeps at most seven cards in hand and discards down to that in End | Canon |
-| In *The Dragon*, Abbazagorath was the player, with a red Alpha One deck; it is still the player here until the owner names *The Lich King's* player character | Canon (for *The Dragon*); Open for this game |
+| In *The Dragon*, Abbazagorath was the player, with a red Alpha deck; it is still the player here until the owner names *The Lich King's* player character | Canon (for *The Dragon*); Open for this game |
 | The opponents Zombies, Rats and Bats, carried over from *The Dragon* | Open |
 | Sir Roderick (spelled "Sir Roderick") and Shagobeth (spelled "Shagobeth") from the earlier games | Canon (spelling) |
 | The other characters, mobs, sets and card names in `src/AppData/`, as *The Dragon* left them | Open |

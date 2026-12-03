@@ -28,6 +28,9 @@ public class LichKingGame : Game
     private Point _playWindowSize;
     private int _maximumWidth = int.MaxValue;
     private bool _drawingLive;
+    private bool _fullScreen;
+    private bool _fullScreenWasDown;
+    private Point _windowedSize;
 
     /// <summary>Reads the window and input settings.</summary>
     public LichKingGame()
@@ -105,9 +108,49 @@ public class LichKingGame : Game
         }
     }
 
+    /// <summary>
+    /// Switches between the play window and full screen, which fills the display without changing its
+    /// resolution. The window's size limits are lifted in full screen and come back with the window.
+    /// </summary>
+    private void ToggleFullScreen()
+    {
+        _fullScreen = !_fullScreen;
+        if (_fullScreen)
+        {
+            _windowedSize = Window.ClientBounds.Size;
+            DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            WindowLimits.SetMaximumSize(Window.Handle, 0, 0);
+            _graphics.HardwareModeSwitch = false;
+            _graphics.PreferredBackBufferWidth = display.Width;
+            _graphics.PreferredBackBufferHeight = display.Height;
+            _graphics.IsFullScreen = true;
+            _graphics.ApplyChanges();
+        }
+        else
+        {
+            _graphics.IsFullScreen = false;
+            _graphics.PreferredBackBufferWidth = _windowedSize.X;
+            _graphics.PreferredBackBufferHeight = _windowedSize.Y;
+            _graphics.ApplyChanges();
+            if (_maximumWidth < int.MaxValue)
+            {
+                double ratio = (double)_settings.WindowWidth / _settings.WindowHeight;
+                WindowLimits.SetMaximumSize(Window.Handle, _maximumWidth, (int)Math.Round(_maximumWidth / ratio));
+            }
+
+            _playWindowSize = Window.ClientBounds.Size;
+        }
+
+        _scene?.SetFullScreen(_fullScreen);
+    }
+
     /// <summary>Keeps the gameplay window at its configured width-to-height ratio while resizing.</summary>
     private void KeepPlayWindowAspect(object? sender, EventArgs args)
     {
+        // Full screen takes the whole display; the board keeps its own ratio inside it.
+        if (_fullScreen)
+            return;
+
         Point size = Window.ClientBounds.Size;
         Point wanted = AspectSize(size);
         if (wanted != size)
@@ -181,6 +224,11 @@ public class LichKingGame : Game
 
         _quitWasDown = quitDown;
 
+        bool fullScreenDown = _input.FullScreen.IsDown(keyboard, gamePad);
+        if (fullScreenDown && !_fullScreenWasDown && IsActive && _scene is { ResizableWindow: true })
+            ToggleFullScreen();
+        _fullScreenWasDown = fullScreenDown;
+
         bool skipDown = _input.Skip.IsDown(keyboard, gamePad);
 
         MouseState mouse = Mouse.GetState();
@@ -200,6 +248,7 @@ public class LichKingGame : Game
 
                 scene.Dispose();
                 _scene = next;
+                next.SetFullScreen(_fullScreen);
             }
         }
 

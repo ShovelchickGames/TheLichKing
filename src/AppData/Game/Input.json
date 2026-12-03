@@ -1,4 +1,5 @@
 {
   "skip": { "keys": [ "Space", "Enter" ], "buttons": [ "Start" ] },
-  "quit": { "keys": [ "Escape" ], "buttons": [ "Back" ] }
+  "quit": { "keys": [ "Escape" ], "buttons": [ "Back" ] },
+  "fullScreen": { "keys": [ "F11" ], "buttons": [] }
 }

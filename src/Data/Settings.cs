@@ -25,7 +25,8 @@ internal sealed record GameSettings(
 /// <summary>AppData/Game/Input.json</summary>
 /// <param name="Skip">The keys and buttons that skip the intro, which a click also does.</param>
 /// <param name="Quit">What closes the game.</param>
-internal sealed record InputSettings(InputBinding Skip, InputBinding Quit);
+/// <param name="FullScreen">What switches between the window and full screen, once play has begun.</param>
+internal sealed record InputSettings(InputBinding Skip, InputBinding Quit, InputBinding FullScreen);
 
 /// <summary>The keys and gamepad buttons for one action.</summary>
 /// <param name="Keys">The keyboard keys.</param>

@@ -30,6 +30,13 @@ internal interface IScene : IDisposable
     /// </summary>
     bool ClosesOnQuit => false;
 
+    /// <summary>
+    /// Tells the scene whether the game is in full screen, where a window of another shape than the board is
+    /// filled by the board at its own ratio, with black bars beside it, rather than by more of the board's colours.
+    /// </summary>
+    /// <param name="fullScreen">True while the game is in full screen.</param>
+    void SetFullScreen(bool fullScreen) { }
+
     /// <summary>Advances the scene.</summary>
     /// <param name="elapsed">Time since the previous update.</param>
     /// <param name="input">What the player did since the previous update.</param>

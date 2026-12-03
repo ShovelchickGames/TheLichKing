@@ -5,4 +5,13 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!--
+    Each project records the exact packages it restored in packages.lock.json, which is committed. A build run by a
+    continuous integration service (ContinuousIntegrationBuild=true) restores only what the files say.
+  -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
 </Project>

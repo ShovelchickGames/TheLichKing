@@ -41,11 +41,16 @@ The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source
 - Every set lives in its own folder, `Set/<Name>/<Name>.json` (`Set/TheRogue/TheRogue.json`), which also holds the set's art, and has a set `name` ("The Rogue") and a `code` of four capital letters or digits (`RGUE`), then an optional `icon` (an image in the set's folder, drawn at the right of a full card's type bar; the frame images carry no set symbol of their own) and its `cards`. A card's art is a PNG named for its id in the set's folder (`Set/Alpha/ALPH-Erupt_the_Torrent.png`), drawn in the frame's picture window. A card's `id` is `CODE-Card_Name`: the code, a hyphen, and the card name with spaces as underscores (`DRGN-Flint_Urchin`). The id may be used once, so the same card name can sit in two sets.
 - **A card name is one card in every set, as in Magic: the Gathering.** Reprints must have the same color, type, cost, numbers and abilities; only art, frames, flavor text and other looks may differ by set. The loader fails, naming the file and the field, when same-named cards differ in gameplay.
 - A card can name a `color` in its JSON. A coloured card is drawn on that colour's frame (`Card/Frames/<Colour>.png`), with its words placed by `Card/Frames.json`; a card with no colour keeps the plain look.
-- Card types are creatures, sorceries (`"Spell"`) and instants (`"Instant"`). An instant can be cast at any time and goes on a stack that resolves newest first. A spell has exactly one effect: `damage`, `defenseBonus`, `heal`, `draw` or `mana`.
+- Card types are Creature, Interrupt, Ritual, Charm and Relic (`"type": "Interrupt"`, `"Ritual"`, `"Charm"`, `"Relic"`; a creature has no `type`). An interrupt can be cast at any time and goes on a stack that resolves newest first; a ritual is cast on its caster's own turn. Charm and Relic are permanents that stay on the board; their rules are not set yet, so no card may have either type. A ritual or interrupt has exactly one effect: `damage`, `defenseBonus`, `heal`, `draw` or `mana`. The label each type shows on a card frame is `frameCreature`, `frameInterrupt`, `frameRitual`, `frameCharm` or `frameRelic` in `GameBoard/GameBoard.json`; a new type needs its name in `CardType` and its label there.
 - Data files are PascalCase, named after the screen or thing they describe (`Game.json`, `TitleScreen.json`, `TitleScreenArt.json`, `SirRoderick.json`). Match the case exactly in code, because macOS and Linux file systems can be case-sensitive.
 - The hero of *The Knight* is Sir Roderick. Always spell it "Sir Roderick".
 - Mordenhalden's former apprentice is spelled "Shagobeth".
 - The version lives in `src/TheLichKing.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`; change all three together.
+
+### File header stamps
+
+- A file that starts with the two lines `// YYMMDD_code` and `// YYMMDD_documentation` (a date as year, month, day, such as `261203`) carries them for its last change. When you modify its code, set the `_code` date to today; when you modify its documentation (comments and doc comments), set the `_documentation` date to today. Change a line only for that kind of change.
+- Give both lines, dated today, to every new file you create. In a file that cannot take `//` comments, such as Markdown, write them as `<!-- YYMMDD_code -->` and `<!-- YYMMDD_documentation -->`.
 
 ### Making-of journal
 

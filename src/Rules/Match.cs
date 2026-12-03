@@ -1,5 +1,5 @@
-// 261130_code
-// 261130_documentation
+// 261203_code
+// 261203_documentation
 
 namespace TheLichKing.Rules;
 
@@ -156,11 +156,11 @@ internal sealed record SpellResult(
     Side Caster, Side TargetSide, int Slot, CardDefinition Spell, CardDefinition? Target, bool Destroyed,
     bool Fizzled = false);
 
-/// <summary>An instant waiting on the stack.</summary>
+/// <summary>An interrupt waiting on the stack.</summary>
 /// <param name="Caster">The side that cast it.</param>
-/// <param name="Card">The instant.</param>
+/// <param name="Card">The interrupt.</param>
 /// <param name="TargetSide">The side its creature belongs to.</param>
-/// <param name="Slot">The creature's slot; unused for an instant with no target.</param>
+/// <param name="Slot">The creature's slot; unused for an interrupt with no target.</param>
 /// <param name="Target">The creature it was cast on, or <see langword="null"/> if it has no target.</param>
 internal sealed record StackItem(Side Caster, CardDefinition Card, Side TargetSide, int Slot, CardDefinition? Target);
 
@@ -248,7 +248,7 @@ internal sealed class Match
             ? Other(caster)
             : caster;
 
-    /// <summary>The instants waiting to resolve, oldest first. The last one resolves first.</summary>
+    /// <summary>The interrupts waiting to resolve, oldest first. The last one resolves first.</summary>
     public IReadOnlyList<StackItem> Stack => _stack;
 
     /// <summary>Checks whether the current side may cast a card from its hand now.</summary>
@@ -258,7 +258,7 @@ internal sealed class Match
     {
         PlayerState side = this[Current];
         if (Phase != TurnPhase.Play || handIndex < 0 || handIndex >= side.Hand.Count
-            || side.Hand[handIndex].Cost > side.Mana || side.Hand[handIndex].Type == CardType.Instant)
+            || side.Hand[handIndex].Cost > side.Mana || side.Hand[handIndex].Type == CardType.Interrupt)
         {
             return false;
         }
@@ -269,15 +269,15 @@ internal sealed class Match
             : !card.NeedsTarget || Array.Exists(this[TargetSide(handIndex)].Slots, c => c is not null);
     }
 
-    /// <summary>Checks whether a side may cast an instant from its hand now, on either side's turn.</summary>
+    /// <summary>Checks whether a side may cast an interrupt from its hand now, on either side's turn.</summary>
     /// <param name="side">The side casting.</param>
     /// <param name="handIndex">The card's position in that side's hand.</param>
-    /// <returns><see langword="true"/> if the card is an instant, affordable, with a target if it needs one.</returns>
-    public bool CanCastInstant(Side side, int handIndex)
+    /// <returns><see langword="true"/> if the card is an interrupt, affordable, with a target if it needs one.</returns>
+    public bool CanCastInterrupt(Side side, int handIndex)
     {
         PlayerState caster = this[side];
         if (Phase == TurnPhase.Over || handIndex < 0 || handIndex >= caster.Hand.Count
-            || caster.Hand[handIndex].Type != CardType.Instant
+            || caster.Hand[handIndex].Type != CardType.Interrupt
             || (Rules.CastingSpendsMana && caster.Hand[handIndex].Cost > caster.Mana))
         {
             return false;
@@ -288,14 +288,14 @@ internal sealed class Match
             || Array.Exists(this[TargetSideOf(side, card)].Slots, c => c is not null);
     }
 
-    /// <summary>Checks whether a side may cast an instant at a particular slot.</summary>
+    /// <summary>Checks whether a side may cast an interrupt at a particular slot.</summary>
     /// <param name="side">The side casting.</param>
     /// <param name="handIndex">The card's position in that side's hand.</param>
-    /// <param name="slot">The slot of the creature it is cast on; ignored for an instant with no target.</param>
-    /// <returns><see langword="true"/> if <see cref="CastInstant"/> would succeed.</returns>
-    public bool CanCastInstantAt(Side side, int handIndex, int slot)
+    /// <param name="slot">The slot of the creature it is cast on; ignored for an interrupt with no target.</param>
+    /// <returns><see langword="true"/> if <see cref="CastInterrupt"/> would succeed.</returns>
+    public bool CanCastInterruptAt(Side side, int handIndex, int slot)
     {
-        if (!CanCastInstant(side, handIndex))
+        if (!CanCastInterrupt(side, handIndex))
             return false;
 
         CardDefinition card = this[side].Hand[handIndex];
@@ -303,14 +303,14 @@ internal sealed class Match
             || (slot >= 0 && slot < Rules.BoardSlots && this[TargetSideOf(side, card)].Slots[slot] is not null);
     }
 
-    /// <summary>Casts an instant. It joins the stack and does nothing until <see cref="ResolveStack"/>.</summary>
+    /// <summary>Casts an interrupt. It joins the stack and does nothing until <see cref="ResolveStack"/>.</summary>
     /// <param name="side">The side casting.</param>
     /// <param name="handIndex">The card's position in that side's hand.</param>
-    /// <param name="slot">The slot of the creature it is cast on; ignored for an instant with no target.</param>
+    /// <param name="slot">The slot of the creature it is cast on; ignored for an interrupt with no target.</param>
     /// <returns><see langword="false"/>, changing nothing, if the rules do not allow it.</returns>
-    public bool CastInstant(Side side, int handIndex, int slot)
+    public bool CastInterrupt(Side side, int handIndex, int slot)
     {
-        if (!CanCastInstantAt(side, handIndex, slot))
+        if (!CanCastInterruptAt(side, handIndex, slot))
             return false;
 
         PlayerState caster = this[side];
@@ -324,7 +324,7 @@ internal sealed class Match
         return true;
     }
 
-    /// <summary>Resolves the newest instant on the stack: last in, first out.</summary>
+    /// <summary>Resolves the newest interrupt on the stack: last in, first out.</summary>
     /// <returns>What it did, or <see langword="null"/> if the stack is empty.</returns>
     public SpellResult? ResolveStack()
     {
@@ -334,7 +334,7 @@ internal sealed class Match
         StackItem item = _stack[^1];
         _stack.RemoveAt(_stack.Count - 1);
         PlayerState caster = this[item.Caster];
-        // A game that has ended, or a creature that is gone, leaves the instant with nothing to do.
+        // A game that has ended, or a creature that is gone, leaves the interrupt with nothing to do.
         bool gone = Phase == TurnPhase.Over
             || (item.Target is not null && !ReferenceEquals(this[item.TargetSide].Slots[item.Slot], item.Target));
         SpellResult result = gone
@@ -345,7 +345,7 @@ internal sealed class Match
         return result;
     }
 
-    /// <summary>Does what a sorcery or instant says.</summary>
+    /// <summary>Does what a ritual or interrupt says.</summary>
     /// <param name="caster">The side that cast it.</param>
     /// <param name="card">The spell.</param>
     /// <param name="targetSide">The side its creature belongs to.</param>

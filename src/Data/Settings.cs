@@ -226,7 +226,7 @@ internal sealed record FloatStyle(
 /// <param name="Sleep">The animation over a sleeping creature.</param>
 /// <param name="Float">How a dragged card floats.</param>
 /// <param name="EndTurn">The round End Turn button and its light.</param>
-/// <param name="Stack">The instants waiting to resolve.</param>
+/// <param name="Stack">The interrupts waiting to resolve.</param>
 /// <param name="Phases">The turn phases shown between the two sides.</param>
 /// <param name="LifeChange">What shows when a side's life changes: the amount beside the life band and the band's flashes.</param>
 internal sealed record BoardStyle(
@@ -553,7 +553,7 @@ internal sealed record CardStyle(
 /// <param name="TextMargin">The space kept clear on each side.</param>
 internal sealed record ButtonStyle(int TextSize, int TextMargin);
 
-/// <summary>How the stack of instants is shown, in the middle of the board.</summary>
+/// <summary>How the stack of interrupts is shown, in the middle of the board.</summary>
 /// <param name="CardWidth">The width of a card on the stack.</param>
 /// <param name="CardHeight">The height of a card on the stack.</param>
 /// <param name="Step">How far each card is from the one under it.</param>
@@ -718,7 +718,7 @@ internal sealed record ButtonBox(int X, int Y, int Width, int Height)
 /// <param name="OpponentActionSeconds">Before each of the computer's actions.</param>
 /// <param name="AttackSeconds">Before each attack.</param>
 /// <param name="HandRaiseSeconds">How long a card in hand takes to rise or go back.</param>
-/// <param name="StackSeconds">How long the stack waits after the latest instant before the newest one resolves.</param>
+/// <param name="StackSeconds">How long the stack waits after the latest interrupt before the newest one resolves.</param>
 internal sealed record BoardTiming(
     float OpponentActionSeconds, float AttackSeconds, float HandRaiseSeconds, float StackSeconds);
 
@@ -772,8 +772,10 @@ internal sealed record BoardText(
     string DrawSummary,
     string ManaSummary,
     string FrameCreature,
-    string FrameSorcery,
-    string FrameInstant);
+    string FrameRitual,
+    string FrameInterrupt,
+    string FrameCharm,
+    string FrameRelic);
 
 /// <summary>A line of words on a card frame, in frame units.</summary>
 /// <param name="X">The left edge, or the middle for a number that is centred.</param>

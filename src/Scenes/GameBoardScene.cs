@@ -66,7 +66,7 @@ internal sealed class GameBoardScene : IScene
     private readonly Dictionary<Side, int> _lastLife = [];
     private readonly Dictionary<Side, (int Change, float Start)> _lifeChanges = [];
     private TimeSpan _wait;
-    // How long the stack has waited, and where on screen each instant on it came from.
+    // How long the stack has waited, and where on screen each interrupt on it came from.
     private TimeSpan _stackWait;
     private readonly List<Point> _stackFrom = [];
     // Seconds since the board opened, for the light round the End Turn button.
@@ -190,7 +190,7 @@ internal sealed class GameBoardScene : IScene
         }
         else
         {
-            // Instants may be cast on either side's turn, so the hand answers the pointer all the time.
+            // Interrupts may be cast on either side's turn, so the hand answers the pointer all the time.
             if (_dragged is { } hand)
             {
                 if (!input.Held)
@@ -298,10 +298,10 @@ internal sealed class GameBoardScene : IScene
 
     /// <summary>Checks whether a card in the player's hand can be picked up now.</summary>
     /// <param name="index">The card's position in the hand.</param>
-    /// <returns>True for an instant that can be cast, or any card the player can cast on their own turn.</returns>
+    /// <returns>True for an interrupt that can be cast, or any card the player can cast on their own turn.</returns>
     private bool CanDrag(int index) => _animation is null
-        && (_match[Side.Player].Hand[index].Type == CardType.Instant
-            ? _match.CanCastInstant(Side.Player, index)
+        && (_match[Side.Player].Hand[index].Type == CardType.Interrupt
+            ? _match.CanCastInterrupt(Side.Player, index)
             : PlayersMove && _match.Stack.Count == 0 && _match.CanCast(index));
 
     /// <summary>Casts the dragged card if it was let go over a valid slot; otherwise it returns to the hand.</summary>
@@ -312,8 +312,8 @@ internal sealed class GameBoardScene : IScene
         if (TargetSlot(hand) is not { } slot)
             return;
 
-        if (_match[Side.Player].Hand[hand].Type == CardType.Instant)
-            CastInstant(hand, slot);
+        if (_match[Side.Player].Hand[hand].Type == CardType.Interrupt)
+            CastInterrupt(hand, slot);
         else
             Cast(hand, slot);
     }
@@ -352,14 +352,14 @@ internal sealed class GameBoardScene : IScene
         return true;
     }
 
-    /// <summary>Casts one of the player's instants. It waits on the stack until the stack resolves.</summary>
+    /// <summary>Casts one of the player's interrupts. It waits on the stack until the stack resolves.</summary>
     /// <param name="hand">The card's position in the hand.</param>
     /// <param name="slot">The slot of the creature it is cast on.</param>
-    private void CastInstant(int hand, int slot)
+    private void CastInterrupt(int hand, int slot)
     {
         int count = _match[Side.Player].Hand.Count;
         Point from = RaisedBounds(hand, count).Center;
-        if (!_match.CastInstant(Side.Player, hand, slot))
+        if (!_match.CastInterrupt(Side.Player, hand, slot))
             return;
 
         _stackFrom.Add(from);
@@ -372,7 +372,7 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>
-    /// Lets the stack wait, then resolves its newest instant. Every new instant starts the wait again, so the
+    /// Lets the stack wait, then resolves its newest interrupt. Every new interrupt starts the wait again, so the
     /// other side may answer.
     /// </summary>
     /// <param name="elapsed">Time since the previous update.</param>
@@ -429,8 +429,8 @@ internal sealed class GameBoardScene : IScene
     /// <summary>Checks whether the player's card in hand can be cast at a slot.</summary>
     /// <param name="hand">The card's position in the hand.</param>
     /// <param name="slot">The slot.</param>
-    private bool CanCastAt(int hand, int slot) => _match[Side.Player].Hand[hand].Type == CardType.Instant
-        ? _match.CanCastInstantAt(Side.Player, hand, slot)
+    private bool CanCastAt(int hand, int slot) => _match[Side.Player].Hand[hand].Type == CardType.Interrupt
+        ? _match.CanCastInterruptAt(Side.Player, hand, slot)
         : PlayersMove && _match.CanCastAt(hand, slot);
 
     /// <summary>Finds the slot under the pointer that can take a card.</summary>
@@ -1857,7 +1857,7 @@ internal sealed class GameBoardScene : IScene
             : Fill(text.ManaSummary, ("mana", card.Mana));
     }
 
-    /// <summary>Draws the instants waiting on the stack, the newest on top, in the middle of the board.</summary>
+    /// <summary>Draws the interrupts waiting on the stack, the newest on top, in the middle of the board.</summary>
     private void DrawStack()
     {
         IReadOnlyList<StackItem> stack = _match.Stack;
@@ -2202,8 +2202,10 @@ internal sealed class GameBoardScene : IScene
     private string KindText(CardDefinition card)
     {
         BoardText words = _settings.Text;
-        return card.Type == CardType.Instant ? words.FrameInstant
-            : card.IsSpell ? words.FrameSorcery
+        return card.Type == CardType.Interrupt ? words.FrameInterrupt
+            : card.Type == CardType.Ritual ? words.FrameRitual
+            : card.Type == CardType.Charm ? words.FrameCharm
+            : card.Type == CardType.Relic ? words.FrameRelic
             : card.Subtype is { } subtype ? $"{words.FrameCreature} - {subtype.ToUpperInvariant()}"
             : words.FrameCreature;
     }

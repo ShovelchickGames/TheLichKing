@@ -1,4 +1,4 @@
-// 261130_code
+// 261203_code
 // 261203_documentation
 
 namespace TheLichKing.Rules;
@@ -19,13 +19,17 @@ internal enum CardType
 {
     /// <summary>Stays in a slot, attacking and blocking.</summary>
     Creature,
-    /// <summary>A sorcery: acts once when cast on its caster's own turn, then goes to the discard pile.</summary>
-    Spell,
     /// <summary>
-    /// Acts once like a spell, but may be cast at any time. It waits on the stack, where the other side may
+    /// Acts once like a ritual, but may be cast at any time. It waits on the stack, where the other side may
     /// answer it, and the newest card on the stack resolves first.
     /// </summary>
-    Instant
+    Interrupt,
+    /// <summary>A ritual: acts once when cast on its caster's own turn, then goes to the discard pile.</summary>
+    Ritual,
+    /// <summary>A permanent that stays on the board. Its rules are not set yet, so no card may have this type.</summary>
+    Charm,
+    /// <summary>A permanent that stays on the board. Its rules are not set yet, so no card may have this type.</summary>
+    Relic
 }
 
 /// <summary>Which side takes the first turn.</summary>
@@ -159,8 +163,8 @@ internal sealed record CardDefinition(
     string? Effect = null, string? Color = null, string? Subtype = null,
     int Heal = 0, int Draw = 0, int Mana = 0)
 {
-    /// <summary>True for a sorcery or an instant.</summary>
-    public bool IsSpell => Type != CardType.Creature;
+    /// <summary>True for a ritual or an interrupt.</summary>
+    public bool IsSpell => Type is CardType.Ritual or CardType.Interrupt;
 
     /// <summary>True for a spell that is cast on a creature: one that damages or gives defense.</summary>
     public bool NeedsTarget => Damage > 0 || DefenseBonus > 0;
@@ -193,6 +197,10 @@ internal sealed record CardDefinition(
     {
         int effects = new[] { Damage, DefenseBonus, Heal, Draw, Mana }.Count(number => number > 0);
         bool noEffects = Damage == 0 && DefenseBonus == 0 && Heal == 0 && Draw == 0 && Mana == 0;
+        if (Type is CardType.Charm or CardType.Relic)
+            throw new InvalidDataException(
+                $"{file}: card \"{Id}\" is a {Type.ToString().ToLowerInvariant()}, which has no rules yet. Use creature, ritual or interrupt.");
+
         bool valid = Type == CardType.Creature
             ? Defense > 0 && Attack >= 0 && noEffects
             : Attack == 0 && Defense == 0 && effects == 1
@@ -200,7 +208,7 @@ internal sealed record CardDefinition(
         return valid && Cost >= 0
             ? this
             : throw new InvalidDataException(
-                $"{file}: card \"{Id}\" needs a defense if it is a creature, or exactly one of damage, defenseBonus, heal, draw and mana if it is a sorcery or instant.");
+                $"{file}: card \"{Id}\" needs a defense if it is a creature, or exactly one of damage, defenseBonus, heal, draw and mana if it is a ritual or interrupt.");
     }
 }
 /// <summary>All the cards of a game, or of any list of cards.</summary>

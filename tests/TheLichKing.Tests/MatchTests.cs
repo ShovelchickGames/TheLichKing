@@ -252,7 +252,7 @@ public class MatchTests
     [Fact]
     public void ASpellDamagesAnEnemyCreature()
     {
-        var bolt = new CardDefinition("bolt", "Bolt", Cost: 1, Type: CardType.Spell, Damage: 2);
+        var bolt = new CardDefinition("bolt", "Bolt", Cost: 1, Type: CardType.Ritual, Damage: 2);
         var tough = new CardDefinition("tough", "Tough", Cost: 1, Attack: 0, Defense: 3);
         Match match = NewMatch(Rules with { DamageCarriesOver = true }, player: bolt, opponent: tough);
         Assert.False(match.CanCast(0)); // nothing to hit yet
@@ -281,7 +281,7 @@ public class MatchTests
     public void AShieldLastsUntilItsSidesNextTurn(int defense, int left)
     {
         var guard = new CardDefinition("guard", "Guard", Cost: 1, Attack: 0, Defense: defense);
-        var shield = new CardDefinition("shield", "Shield", Cost: 1, Type: CardType.Spell, DefenseBonus: 2);
+        var shield = new CardDefinition("shield", "Shield", Cost: 1, Type: CardType.Ritual, DefenseBonus: 2);
         CardDefinition[] mixed = [.. Enumerable.Range(0, 40).Select(i => i % 2 == 0 ? guard : shield)];
         var match = new Match(Rules with { DamageCarriesOver = true }, mixed, Enumerable.Repeat(Strong, 40),
             new Random(1));
@@ -430,17 +430,17 @@ public class MatchTests
         }
     }
 
-    /// <summary>Instants wait on the stack and resolve newest first, and one whose creature is gone fizzles.</summary>
+    /// <summary>Interrupts wait on the stack and resolve newest first, and one whose creature is gone fizzles.</summary>
     [Fact]
-    public void InstantsResolveNewestFirstAndFizzleWithoutTheirCreature()
+    public void InterruptsResolveNewestFirstAndFizzleWithoutTheirCreature()
     {
-        var shield = new CardDefinition("shield", "Shield", 1, Type: CardType.Instant, DefenseBonus: 2);
-        var bolt = new CardDefinition("bolt", "Bolt", 1, Type: CardType.Instant, Damage: 9);
+        var shield = new CardDefinition("shield", "Shield", 1, Type: CardType.Interrupt, DefenseBonus: 2);
+        var bolt = new CardDefinition("bolt", "Bolt", 1, Type: CardType.Interrupt, Damage: 9);
         Match all = NewMatch(player: shield);
-        // An instant cannot be cast as a sorcery.
+        // An interrupt cannot be cast as a ritual.
         Assert.False(all.CanCast(0));
 
-        // Each side puts a creature down, then the player casts two instants on the opponent's turn.
+        // Each side puts a creature down, then the player casts two interrupts on the opponent's turn.
         Match game = NewMatch(player: Strong, opponent: Weak);
         game.Cast(0, 0);
         FinishTurn(game);
@@ -454,11 +454,11 @@ public class MatchTests
             .GetField("_hand", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
             .GetValue(player)!;
         hand.AddRange([shield, bolt]);
-        // The opponent's turn: the player answers with instants on the opponent's turn.
+        // The opponent's turn: the player answers with interrupts on the opponent's turn.
         Assert.Equal(Side.Opponent, game.Current);
-        Assert.True(game.CanCastInstant(Side.Player, hand.IndexOf(shield)));
-        Assert.True(game.CastInstant(Side.Player, hand.IndexOf(shield), 0));
-        Assert.True(game.CastInstant(Side.Player, hand.IndexOf(bolt), 0));
+        Assert.True(game.CanCastInterrupt(Side.Player, hand.IndexOf(shield)));
+        Assert.True(game.CastInterrupt(Side.Player, hand.IndexOf(shield), 0));
+        Assert.True(game.CastInterrupt(Side.Player, hand.IndexOf(bolt), 0));
         Assert.Equal(2, game.Stack.Count);
 
         // Last in, first out: the bolt hits first and destroys the opponent's creature, then the shield
@@ -478,9 +478,9 @@ public class MatchTests
     [Fact]
     public void SpellsWithoutATargetHealDrawAndRaiseTheWell()
     {
-        var heal = new CardDefinition("heal", "Heal", 0, Type: CardType.Spell, Heal: 4);
-        var draw = new CardDefinition("draw", "Draw", 0, Type: CardType.Spell, Draw: 2);
-        var grow = new CardDefinition("grow", "Grow", 0, Type: CardType.Spell, Mana: 1);
+        var heal = new CardDefinition("heal", "Heal", 0, Type: CardType.Ritual, Heal: 4);
+        var draw = new CardDefinition("draw", "Draw", 0, Type: CardType.Ritual, Draw: 2);
+        var grow = new CardDefinition("grow", "Grow", 0, Type: CardType.Ritual, Mana: 1);
         Match match = new(Rules, [heal, draw, grow, .. Enumerable.Repeat(Weak, 37)], Enumerable.Repeat(Weak, 40),
             new Random(1));
         PlayerState player = match[Side.Player];
@@ -506,9 +506,9 @@ public class MatchTests
     public void ASpellNeedsExactlyOneEffect()
     {
         Assert.Throws<InvalidDataException>(() =>
-            new CardDefinition("x", "X", 1, Type: CardType.Instant, Damage: 1, Heal: 1).Validate("f"));
-        Assert.Throws<InvalidDataException>(() => new CardDefinition("x", "X", 1, Type: CardType.Spell).Validate("f"));
-        new CardDefinition("x", "X", 1, Type: CardType.Instant, Draw: 1).Validate("f");
+            new CardDefinition("x", "X", 1, Type: CardType.Interrupt, Damage: 1, Heal: 1).Validate("f"));
+        Assert.Throws<InvalidDataException>(() => new CardDefinition("x", "X", 1, Type: CardType.Ritual).Validate("f"));
+        new CardDefinition("x", "X", 1, Type: CardType.Interrupt, Draw: 1).Validate("f");
     }
 
     /// <summary>A deck may not hold more copies of a card than the rules allow.</summary>
@@ -561,8 +561,8 @@ public class MatchTests
             CardDefinition[] mine = [.. set.Cards.Where(card => card.Color == color)];
             Assert.Equal(50, mine.Length);
             Assert.Equal(28, mine.Count(card => card.Type == CardType.Creature));
-            Assert.Equal(12, mine.Count(card => card.Type == CardType.Spell));
-            Assert.Equal(10, mine.Count(card => card.Type == CardType.Instant));
+            Assert.Equal(12, mine.Count(card => card.Type == CardType.Ritual));
+            Assert.Equal(10, mine.Count(card => card.Type == CardType.Interrupt));
         }
 
         (string Character, string Color)[] decks =
@@ -724,7 +724,19 @@ public class MatchTests
     {
         Assert.Throws<InvalidDataException>(() => new CardDefinition("c", "C", Cost: 1).Validate("c.json"));
         Assert.Throws<InvalidDataException>(
-            () => new CardDefinition("s", "S", Cost: 1, Type: CardType.Spell).Validate("c.json"));
+            () => new CardDefinition("s", "S", Cost: 1, Type: CardType.Ritual).Validate("c.json"));
+    }
+
+    /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>
+    [Fact]
+    public void CharmAndRelicAreRegisteredButHaveNoRulesYet()
+    {
+        Assert.Equal(
+            new[] { "Creature", "Interrupt", "Ritual", "Charm", "Relic" }, Enum.GetNames<CardType>());
+        Assert.Throws<InvalidDataException>(
+            () => new CardDefinition("c", "C", Cost: 1, Type: CardType.Charm, Draw: 1).Validate("c.json"));
+        Assert.Throws<InvalidDataException>(
+            () => new CardDefinition("r", "R", Cost: 1, Type: CardType.Relic, Draw: 1).Validate("c.json"));
     }
 
     /// <summary>A creature sleeps for the rest of the turn it is cast.</summary>
@@ -875,7 +887,7 @@ public class MatchTests
     [Fact]
     public void TheRulesSayWhereSpellsGo()
     {
-        var bolt = new CardDefinition("bolt", "Bolt", Cost: 0, Type: CardType.Spell, Damage: 1);
+        var bolt = new CardDefinition("bolt", "Bolt", Cost: 0, Type: CardType.Ritual, Damage: 1);
 
         Assert.Equal(Side.Opponent, NewMatch(player: bolt).TargetSide(0));
         Assert.Equal(Side.Player,
@@ -963,7 +975,7 @@ public class MatchTests
     [InlineData(false, 1)]
     public void ADefenseBonusLastsAsTheRulesSay(bool permanent, int defense)
     {
-        var shield = new CardDefinition("shield", "Shield", Cost: 0, Type: CardType.Spell, DefenseBonus: 3);
+        var shield = new CardDefinition("shield", "Shield", Cost: 0, Type: CardType.Ritual, DefenseBonus: 3);
         var match = new Match(
             Rules with { DefenseBonusLasts = permanent ? BonusDuration.Permanent : BonusDuration.UntilNextTurn },
             Enumerable.Repeat(Weak, 20).Concat(Enumerable.Repeat(shield, 20)),

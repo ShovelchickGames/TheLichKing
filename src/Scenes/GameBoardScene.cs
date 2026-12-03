@@ -1,5 +1,5 @@
-// 261130_code
-// 261130_documentation
+// 261203_code
+// 261203_documentation
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
@@ -149,11 +149,6 @@ internal sealed class GameBoardScene : IScene
 
     /// <inheritdoc/>
     public bool ClosesOnQuit => _zoom is not null;
-
-    private bool _fullScreen;
-
-    /// <inheritdoc/>
-    public void SetFullScreen(bool fullScreen) => _fullScreen = fullScreen;
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -567,7 +562,7 @@ internal sealed class GameBoardScene : IScene
         _device.Clear(colors.Background);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: BoardTransform());
 
-        // The halves reach the window's edges, past the board when the window is a different shape.
+        // The halves fill the board.
         Rectangle all = Visible();
         int middle = SplitY();
         Fill(new Rectangle(all.Left, all.Top, all.Width, middle - all.Top), colors.OpponentHalf);
@@ -595,8 +590,7 @@ internal sealed class GameBoardScene : IScene
         // own with a transform that does not scale.
         SetTextTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: Matrix.Identity);
-        if (_fullScreen)
-            DrawBars(view);
+        DrawBars(view);
         DrawHovered();
         DrawZoomed();
         _sprites.End();
@@ -2250,18 +2244,12 @@ internal sealed class GameBoardScene : IScene
             (view.Width - _settings.DesignWidth * scale) / 2, (view.Height - _settings.DesignHeight * scale) / 2));
     }
 
-    /// <summary>The whole window in design pixels, including any margin around the board.</summary>
-    /// <returns>An area at least as large as the board.</returns>
+    /// <summary>The area in design pixels that is drawn on: the board, with black bars around it in a window of another shape.</summary>
+    /// <returns>The board's area.</returns>
     private Rectangle Visible()
     {
-        // In full screen the board is all there is; the margin is black.
-        if (_fullScreen)
-            return new Rectangle(0, 0, _settings.DesignWidth, _settings.DesignHeight);
-
-        (float scale, Vector2 offset) = Fit();
-        int x = (int)MathF.Ceiling(offset.X / scale);
-        int y = (int)MathF.Ceiling(offset.Y / scale);
-        return new Rectangle(-x, -y, _settings.DesignWidth + 2 * x, _settings.DesignHeight + 2 * y);
+        // The window around the board is black, so the board is all there is to draw on.
+        return new Rectangle(0, 0, _settings.DesignWidth, _settings.DesignHeight);
     }
 
     /// <summary>Converts a window position to design pixels.</summary>

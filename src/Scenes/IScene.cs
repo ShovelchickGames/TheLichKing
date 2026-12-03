@@ -1,5 +1,5 @@
-// 261130_code
-// 261130_documentation
+// 261203_code
+// 261203_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -29,13 +29,6 @@ internal interface IScene : IDisposable
     /// reaches the scene as <see cref="SceneInput.QuitPressed"/> and does not close the game.
     /// </summary>
     bool ClosesOnQuit => false;
-
-    /// <summary>
-    /// Tells the scene whether the game is in full screen, where a window of another shape than the board is
-    /// filled by the board at its own ratio, with black bars beside it, rather than by more of the board's colours.
-    /// </summary>
-    /// <param name="fullScreen">True while the game is in full screen.</param>
-    void SetFullScreen(bool fullScreen) { }
 
     /// <summary>Advances the scene.</summary>
     /// <param name="elapsed">Time since the previous update.</param>

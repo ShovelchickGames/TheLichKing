@@ -441,12 +441,14 @@ internal sealed record SparkStyle(
 /// <param name="NameTextSize">The name.</param>
 /// <param name="LineHeight">The distance from one line to the next.</param>
 /// <param name="CornerMargin">The space between the window's edges and the nearest ring or badge of a portrait, which sits in a corner.</param>
+/// <param name="TopMargin">The space between the window's top edge and the opponent's name, which sits above its portrait, in place of the corner margin.</param>
 /// <param name="GapBelowPortrait">From the bottom of the life badge to the centre of the name under it.</param>
 /// <param name="NameInset">The extra space, in design pixels, between the window's top or bottom and each side's name, on top of the corner margin; the portrait moves with its name.</param>
 internal sealed record PanelStyle(
     int NameTextSize,
     int LineHeight,
     int CornerMargin,
+    int TopMargin,
     int GapBelowPortrait,
     int NameInset);
 

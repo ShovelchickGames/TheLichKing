@@ -66,6 +66,7 @@
       "nameTextSize": 22,
       "lineHeight": 26,
       "cornerMargin": 14,
+      "topMargin": 0,
       "gapBelowPortrait": 20,
       "nameInset": 10
     },

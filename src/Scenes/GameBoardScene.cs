@@ -739,7 +739,7 @@ internal sealed class GameBoardScene : IScene
         if (side == Side.Player)
             return PlayerSlotsTop() + Layout.SlotHeight / 2f;
         return side == Side.Opponent
-            ? view.Top + panel.CornerMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + manaThickness) + nameRoom
+            ? view.Top + panel.TopMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + manaThickness) + nameRoom
             : view.Bottom - panel.CornerMargin - panel.NameInset - Math.Max(outerRadius, pictureRadius + lifeThickness) - nameRoom;
     }
 

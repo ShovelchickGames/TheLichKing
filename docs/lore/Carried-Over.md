@@ -12,11 +12,13 @@ What *The Lich King* starts with. Entries are marked **Canon**, **Proposed** or 
 | Epic is the rarest rarity, after Rare; Legendary is removed for now | Canon |
 | Cards in Beta have rarities (Common, Uncommon or Rare, as in the set it comes from); cards in other sets have none yet | Canon |
 | Beta is a reprint of Alpha, one for one, plus one new card, Ward the Eclipse (the name is Proposed); it has an icon but no card art yet | Canon |
+| The set icon on a card is drawn in its rarity's colour: Common charcoal (light outline), Uncommon silver, Rare gold, Epic ember orange with a slight glow; every icon but Common's has a thin dark outline, and Uncommon and above are shaded top to bottom | Canon |
 | Which cards in other sets are which rarity is not set | Open |
 | Each set lives in its own folder with its own icon and card art named by card id, and has a name and a four-capital set code; card id is `CODE-Card_Name`; a card name is one card in every set, and only art, frame and flavor differ | Canon |
 | A turn has eight phases: Start, Draw, Mana, Primary, Combat, Secondary, Cleanup and End (data-driven, will change) | Canon |
 | A side keeps at most seven cards in hand and discards down to that in End | Canon |
-| In *The Dragon*, Abbazagorath was the player, with a red Alpha deck; it is still the player here until the owner names *The Lich King's* player character | Canon (for *The Dragon*); Open for this game |
+| Shagobeth is the player, with a deck of forty purple cards from Beta (no more than three of one) | Canon |
+| In *The Dragon*, Abbazagorath was the player, with a red Alpha deck; he is in no match here, and his deck is kept | Canon (for *The Dragon*); Open for this game |
 | The opponents Zombies, Rats and Bats, carried over from *The Dragon* | Open |
 | Sir Roderick (spelled "Sir Roderick") and Shagobeth (spelled "Shagobeth") from the earlier games | Canon (spelling) |
 | The other characters, mobs, sets and card names in `src/AppData/`, as *The Dragon* left them | Open |

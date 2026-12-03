@@ -1,3 +1,10 @@
 {
-  "rarities": [ "Common", "Uncommon", "Rare", "Epic" ]
+  "outlineWidth": 0.05,
+  "glowRadius": 0.14,
+  "rarities": [
+    { "name": "Common", "color": "#2B2B2B", "outline": "#E6E6E6" },
+    { "name": "Uncommon", "color": "#B8C4CC", "outline": "#1E1E1E", "gradient": 0.2 },
+    { "name": "Rare", "color": "#D4A63A", "outline": "#1E1E1E", "gradient": 0.2 },
+    { "name": "Epic", "color": "#E2572B", "outline": "#1E1E1E", "gradient": 0.2, "glow": "#E2572B" }
+  ]
 }

@@ -4,5 +4,25 @@
   "title": "",
   "description": "Known as the Forsaken, this Necroforest necromancer was once Mordenhalden’s apprentice.",
   "biography": "Shagobeth studied under Mordenhalden until the Lich Queen drew him away from his old master. Now he serves her and threatens those who struggle to survive in the Necroforest.\n\nMordenhalden still believes there is some good left in him. Whether Shagobeth can be brought back remains to be seen.",
-  "deck": [ ]
+  "deck": [
+    { "card": "BETA-Barrow_Cultist", "copies": 3 },
+    { "card": "BETA-Midnight_Carrion", "copies": 1 },
+    { "card": "BETA-Nether_Phantom", "copies": 3 },
+    { "card": "BETA-Cursed_Marauder", "copies": 3 },
+    { "card": "BETA-Wretched_Vampire", "copies": 3 },
+    { "card": "BETA-Murk_Gravedigger", "copies": 3 },
+    { "card": "BETA-Nether_Warlock", "copies": 2 },
+    { "card": "BETA-Sable_Cultist", "copies": 3 },
+    { "card": "BETA-Rotbound_Cultist", "copies": 3 },
+    { "card": "BETA-Bleak_Cultist", "copies": 2 },
+    { "card": "BETA-Curse_Thorn", "copies": 1 },
+    { "card": "BETA-Hex_the_Grave", "copies": 2 },
+    { "card": "BETA-Rot_Dirge", "copies": 2 },
+    { "card": "BETA-Wither_the_Crow", "copies": 2 },
+    { "card": "BETA-Corrode_the_Ash", "copies": 2 },
+    { "card": "BETA-Smother_Void", "copies": 1 },
+    { "card": "BETA-Drain_the_Ash", "copies": 1 },
+    { "card": "BETA-Blight_Bier", "copies": 1 },
+    { "card": "BETA-Curse_Tomb", "copies": 2 }
+  ]
 }

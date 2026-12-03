@@ -25,6 +25,7 @@ internal sealed class GameBoardScene : IScene
     private readonly CardFrameSettings _frames;
     private readonly Dictionary<string, string> _setIcons;
     private readonly Dictionary<string, string> _cardArt;
+    private readonly RaritySettings _raritySettings;
     private readonly string[] _rarities;
 
     private readonly SpriteBatch _sprites;
@@ -45,6 +46,9 @@ internal sealed class GameBoardScene : IScene
     private string _sortLabel = "";
     private string _sortKey = "";
     private bool _compactCard;
+
+    // True while a hovered or enlarged card is drawn, whose rules text is drawn larger.
+    private bool _largeCard;
     private bool _costBlocked;
     private readonly Dictionary<(Texture2D, float, float), Color> _frameInk = [];
     private readonly Dictionary<(CardDefinition Card, string Key, int Width), float> _visible = [];
@@ -89,7 +93,8 @@ internal sealed class GameBoardScene : IScene
         _frames = data.Load<CardFrameSettings>(_settings.CardFrames);
         _setIcons = data.LoadSetIcons();
         _cardArt = data.LoadCardArt();
-        _rarities = data.LoadRarities();
+        _raritySettings = data.LoadRarities();
+        _rarities = [.. _raritySettings.Rarities.Select(style => style.Name)];
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
@@ -1183,7 +1188,9 @@ internal sealed class GameBoardScene : IScene
         float centre = design.Center.X * scale + offset.X;
         int x = (int)Math.Clamp(MathF.Round(centre - width / 2f), 0, Math.Max(0, view.Width - width));
         int bottom = (int)MathF.Round(design.Bottom * scale + offset.Y);
+        _largeCard = true;
         DrawHandCard(over, new Rectangle(x, bottom - height, width, height));
+        _largeCard = false;
     }
 
     /// <summary>Draws the card a right click enlarged, at its exact size in the middle of the window.</summary>
@@ -1198,7 +1205,9 @@ internal sealed class GameBoardScene : IScene
             _settings.Colors.Shadow * Layout.ZoomDimFraction);
         Rectangle bounds = ZoomBounds();
         Glow(bounds, Style.Corners.Card, Color.White);
+        _largeCard = true;
         DrawCard(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face);
+        _largeCard = false;
     }
 
     /// <summary>Draws one card of the player's hand.</summary>
@@ -1561,7 +1570,23 @@ internal sealed class GameBoardScene : IScene
             FrameIcon icon = frame.SetIcon;
             var area = new Rectangle((int)MathF.Round(bounds.X + icon.X * scale), (int)MathF.Round(bounds.Y + icon.Y * scale),
                 (int)MathF.Round(icon.Size * scale), (int)MathF.Round(icon.Size * scale));
-            _sprites.Draw(_data.LoadMippedTexture(_device, iconFile), area, tint);
+            RarityStyle? style = card.Rarity is { } rarity
+                ? _raritySettings.Rarities.First(known => known.Name == rarity) : null;
+            if (style is null)
+            {
+                _sprites.Draw(_data.LoadMippedTexture(_device, iconFile), area, tint);
+            }
+            else
+            {
+                // A card with a rarity has its set icon in the rarity's colours, on a picture with room for a glow:
+                // drawn larger by that room, so the icon itself stays the same size.
+                Texture2D painted = _data.LoadRarityIcon(_device, iconFile, _raritySettings, style);
+                float grow = painted.Width / (float)_data.LoadTexture(_device, iconFile).Width;
+                float room = area.Width * (grow - 1) / 2;
+                _sprites.Draw(painted, new Rectangle(
+                    (int)MathF.Round(area.X - room), (int)MathF.Round(area.Y - room),
+                    (int)MathF.Round(area.Width * grow), (int)MathF.Round(area.Height * grow)), tint);
+            }
         }
 
         FrameLine type = compact ? frame.Compact.Type : frame.Type;
@@ -1581,7 +1606,11 @@ internal sealed class GameBoardScene : IScene
             string summary = SpellSummary(card);
             FrameRules rules = compact ? frame.Compact.Rules : frame.Rules;
             int row = 0;
-            List<string> lines = WrapRules(summary, rules);
+            List<string> lines;
+            if (_largeCard && !compact)
+                (rules, lines) = FitLargeRules(summary, rules, frame.LargeRules);
+            else
+                lines = WrapRules(summary, rules);
             if (compact)
                 lines = LimitRules(lines, rules, frame.Compact.RulesLines);
             foreach (string line in lines)
@@ -1840,6 +1869,27 @@ internal sealed class GameBoardScene : IScene
         if (current.Length > 0)
             lines.Add(current);
         return lines;
+    }
+
+    /// <summary>
+    /// Lays out rules text for a hovered or enlarged card: as large as the frame's large-text scale allows, but smaller
+    /// (down to the usual size) if the text would then reach below the lowest line the frame allows.
+    /// </summary>
+    /// <param name="text">The rules text.</param>
+    /// <param name="rules">Where the text goes at its usual size.</param>
+    /// <param name="large">How much larger it may be, and the lowest line it may reach.</param>
+    /// <returns>The text's place at the size chosen, and its lines.</returns>
+    private (FrameRules Rules, List<string> Lines) FitLargeRules(string text, FrameRules rules, FrameLargeRules large)
+    {
+        for (float scale = large.Scale; scale > 1; scale -= 0.05f)
+        {
+            FrameRules bigger = rules with { Size = rules.Size * scale, LineHeight = rules.LineHeight * scale };
+            List<string> lines = WrapRules(text, bigger);
+            if (bigger.Y + (lines.Count - 1) * bigger.LineHeight <= large.LastBaseline)
+                return (bigger, lines);
+        }
+
+        return (rules, WrapRules(text, rules));
     }
 
     /// <summary>Multiplies one colour by another, as a sprite tint does.</summary>

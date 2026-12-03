@@ -1,8 +1,8 @@
 {
   "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
   "player": {
-    "character": "Actor/Abbazagorath/Abbazagorath.json",
-    "portrait": "Actor/Abbazagorath/Abbazagorath-Portrait.png"
+    "character": "Actor/Shagobeth/Shagobeth.json",
+    "portrait": "Actor/Shagobeth/Shagobeth-Portrait.png"
   },
   "opponents": [
     {

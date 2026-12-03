@@ -21,3 +21,6 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 003 | 2026-12-03 | [The official card types](003-card-types.md) | Creature, Interrupt, Ritual, Charm and Relic; the old instants and sorceries are renamed. |
 | 004 | 2026-12-03 | [The official rarities](004-card-rarities.md) | Common, Uncommon, Rare and Epic, defined in data; cards may name one. |
 | 005 | 2026-12-03 | [The Beta set](005-beta-set.md) | Beta reprints Alpha under the same names, adds one card, and gives every card a rarity. |
+| 006 | 2026-12-03 | [Shagobeth is the player](006-shagobeth-plays.md) | Shagobeth replaces Abbazagorath as the player, with a deck of forty purple Beta cards. |
+| 007 | 2026-12-03 | [Rarity colors on the set icon](007-rarity-colors.md) | The set icon is drawn in its card's rarity color, outline, gradient and glow, all from data. |
+| 008 | 2026-12-03 | [Larger rules text on large cards](008-larger-rules-text.md) | Rules text is 30% larger on hovered and enlarged cards, from data, and shrinks to fit. |

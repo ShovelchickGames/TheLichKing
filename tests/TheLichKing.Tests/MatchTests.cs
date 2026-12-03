@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+using TheLichKing;
 using TheLichKing.Data;
 using TheLichKing.Rules;
 using Xunit;
@@ -358,6 +360,24 @@ public class MatchTests
         Assert.Contains(data.LoadSetIcons(), icon => icon.Key == "BETA");
     }
 
+    /// <summary>The player, Shagobeth, plays a deck of forty purple cards from Beta, with no more than three of one.</summary>
+    [Fact]
+    public void ShagobethPlaysAPurpleBetaDeck()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
+        MatchSettings setup = data.Load<MatchSettings>("Match.json");
+        Assert.Equal("Actor/Shagobeth/Shagobeth.json", setup.Player.Character);
+        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
+        List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
+        Assert.Equal(40, deck.Count);
+        Assert.All(deck, card => Assert.StartsWith("BETA-", card.Id));
+        Assert.All(deck, card => Assert.Equal("Purple", card.Color));
+        Assert.True(deck.GroupBy(card => card.Id).All(group => group.Count() <= 3));
+        Assert.InRange(deck.Count(card => card.Type == CardType.Creature), 20, 30);
+        Assert.Contains(deck, card => card.Type == CardType.Interrupt);
+    }
+
     /// <summary>Every set file joins one library, and a set code may be used only once.</summary>
     [Fact]
     public void SetsAreCombinedAndRepeatedCodesRejected()
@@ -594,6 +614,7 @@ public class MatchTests
             ("Actor/SirRoderick/SirRoderick.json", "White"),
             ("Actor/Mordenhalden/Mordenhalden.json", "Blue"),
             ("Actor/Abbazagorath/Abbazagorath.json", "Red"),
+            ("Actor/Shagobeth/Shagobeth.json", "Purple"),
             ("Mob/Rats/Rats.json", "Purple"),
             ("Mob/Zombies/Zombies.json", "Purple"),
             ("Mob/Bats/Bats.json", "Purple"),
@@ -757,13 +778,14 @@ public class MatchTests
     {
         using (var shipped = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData")))
         {
-            Assert.Equal(["Common", "Uncommon", "Rare", "Epic"], shipped.LoadRarities());
+            Assert.Equal(["Common", "Uncommon", "Rare", "Epic"], shipped.LoadRarities().Rarities.Select(style => style.Name));
         }
 
         string root = Path.Combine(Path.GetTempPath(), "lichking-rarity-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "Set"));
         Directory.CreateDirectory(Path.Combine(root, "Card"));
-        File.WriteAllText(Path.Combine(root, "Card", "Rarities.json"), "{ \"rarities\": [ \"Common\", \"Rare\" ] }");
+        File.WriteAllText(Path.Combine(root, "Card", "Rarities.json"),
+            "{ \"outlineWidth\": 0, \"glowRadius\": 0, \"rarities\": [ { \"name\": \"Common\", \"color\": \"#2B2B2B\" }, { \"name\": \"Rare\", \"color\": \"#D4A63A\" } ] }");
         static string Cards(string rarity) =>
             $"{{ \"name\": \"A\", \"code\": \"AAAA\", \"cards\": [ {{ \"id\": \"AAAA-Imp\", \"name\": \"Imp\", \"cost\": 1, \"defense\": 1, \"rarity\": \"{rarity}\" }} ] }}";
         try
@@ -784,6 +806,65 @@ public class MatchTests
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// The shipped rarities have the agreed colours, and a set icon is painted in them: filled, outlined just inside
+    /// its edge, shaded from top to bottom, with a glow outside it only where the rarity has one.
+    /// </summary>
+    [Fact]
+    public void ARarityPaintsTheSetIconInItsColours()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        RaritySettings rarities = data.LoadRarities();
+        Assert.Equal(
+            [new Color(0x2B, 0x2B, 0x2B), new Color(0xB8, 0xC4, 0xCC), new Color(0xD4, 0xA6, 0x3A), new Color(0xE2, 0x57, 0x2B)],
+            rarities.Rarities.Select(style => style.Color));
+        Assert.Equal(new Color(0xE6, 0xE6, 0xE6), rarities.Rarities[0].Outline);
+        Assert.All(rarities.Rarities.Skip(1), style => Assert.Equal(new Color(0x1E, 0x1E, 0x1E), style.Outline));
+        Assert.Equal(0, rarities.Rarities[0].Gradient);
+        Assert.All(rarities.Rarities.Skip(1), style => Assert.True(style.Gradient > 0));
+        Assert.Equal(["Epic"], rarities.Rarities.Where(style => style.Glow is not null).Select(style => style.Name));
+
+        // A solid 40x40 square icon.
+        const int size = 40;
+        Color[] square = Enumerable.Repeat(Color.White, size * size).ToArray();
+        int pad = RarityIcon.Padding(size, rarities);
+        int canvas = size + 2 * pad;
+        Color At(Color[] pixels, int x, int y) => pixels[(y + pad) * canvas + x + pad];
+        foreach (RarityStyle style in rarities.Rarities)
+        {
+            Color[] painted = RarityIcon.Paint(square, size, rarities, style);
+            Assert.Equal(canvas * canvas, painted.Length);
+            Assert.Equal(255, At(painted, 20, 20).A);
+            // The edge is the outline's colour, the middle is the fill's (lightened at the top, darkened at the bottom).
+            Assert.InRange(Math.Abs(style.Outline!.Value.R - At(painted, 20, 0).R), 0, 1);
+            Assert.NotEqual(style.Outline!.Value, At(painted, 20, 20));
+            if (style.Gradient > 0)
+                Assert.True(At(painted, 20, 8).R + At(painted, 20, 8).G + At(painted, 20, 8).B
+                    > At(painted, 20, 32).R + At(painted, 20, 32).G + At(painted, 20, 32).B);
+            else
+                Assert.Equal(At(painted, 20, 8), At(painted, 20, 32));
+            // Outside the icon there is nothing, except a glow.
+            Color beside = At(painted, -2, 20);
+            Assert.Equal(style.Glow is null, beside.A == 0);
+        }
+    }
+
+    /// <summary>
+    /// Rules text is bigger on a hovered or enlarged card, and the frame leaves room for at least two lines of it at the
+    /// largest size, above the lowest line the frame allows.
+    /// </summary>
+    [Fact]
+    public void LargeCardsHaveBiggerRulesTextThatStaysOnTheFrame()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
+        Assert.True(frames.LargeRules.Scale > 1);
+        FrameRules rules = frames.Rules;
+        // Two lines at the largest size must fit, so a longer text than today's one-line rules still has room.
+        Assert.True(rules.Y + rules.LineHeight * frames.LargeRules.Scale <= frames.LargeRules.LastBaseline);
+        Assert.True(frames.LargeRules.LastBaseline < frames.Height);
     }
 
     /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>
@@ -898,7 +979,7 @@ public class MatchTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Abbazagorath", data.Load<CharacterData>(setup.Player.Character).Name);
+        Assert.Equal("Shagobeth", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Zombies", "Rats", "Bats"],
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
 

@@ -94,7 +94,7 @@ internal sealed class GameData(string root) : IDisposable
                 // A rarity is read from its file only when a card names one, and must be one it lists.
                 if (card.Rarity is { } rarity)
                 {
-                    rarities ??= LoadRarities();
+                    rarities ??= [.. LoadRarities().Rarities.Select(style => style.Name)];
                     if (!rarities.Contains(rarity, StringComparer.Ordinal))
                     {
                         throw new InvalidDataException(
@@ -162,11 +162,10 @@ internal sealed class GameData(string root) : IDisposable
             : throw new InvalidDataException($"{root} has no cards in Set or Mob.");
     }
 
-    /// <summary>Reads the official rarities, from the most common to the rarest.</summary>
-    /// <returns>The rarity names, in rank order.</returns>
-    /// <exception cref="InvalidDataException">Card/Rarities.json is missing or does not list any rarity.</exception>
-    public string[] LoadRarities() =>
-        Load<RaritySettings>("Card/Rarities.json").Validate("Card/Rarities.json").Rarities;
+    /// <summary>Reads the official rarities, from the most common to the rarest, and how their set icons look.</summary>
+    /// <returns>The rarities and the numbers their icons share.</returns>
+    /// <exception cref="InvalidDataException">Card/Rarities.json is missing or is not a valid list of rarities.</exception>
+    public RaritySettings LoadRarities() => Load<RaritySettings>("Card/Rarities.json").Validate("Card/Rarities.json");
 
     /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>
@@ -286,11 +285,45 @@ internal sealed class GameData(string root) : IDisposable
             return mipped;
 
         Texture2D source = LoadTexture(device, file);
-        mipped = new Texture2D(device, source.Width, source.Height, mipmap: true, SurfaceFormat.Color);
-        int width = source.Width;
-        int height = source.Height;
-        var level = new Color[width * height];
-        source.GetData(level);
+        var pixels = new Color[source.Width * source.Height];
+        source.GetData(pixels);
+        mipped = CreateMipped(device, source.Width, source.Height, pixels);
+        _textures.Add(key, mipped);
+        return mipped;
+    }
+
+    /// <summary>Loads a set icon painted in a rarity's colours, with mipmaps, or returns it if already made.</summary>
+    /// <param name="device">The graphics device to make it on.</param>
+    /// <param name="file">The icon's path inside AppData.</param>
+    /// <param name="rarities">The rarity settings.</param>
+    /// <param name="style">The rarity to paint it for.</param>
+    /// <returns>
+    /// The texture, which this loader disposes. It is larger than the icon by <see cref="RarityIcon.Padding"/> on every
+    /// side, to leave room for a glow.
+    /// </returns>
+    public Texture2D LoadRarityIcon(GraphicsDevice device, string file, RaritySettings rarities, RarityStyle style)
+    {
+        string key = $"{file}|rarity|{style.Name}";
+        if (_textures.TryGetValue(key, out Texture2D? icon))
+            return icon;
+
+        Texture2D source = LoadTexture(device, file);
+        var pixels = new Color[source.Width * source.Height];
+        source.GetData(pixels);
+        int size = source.Width;
+        if (source.Height != size)
+            throw new InvalidDataException($"{Path.GetFullPath(Path.Combine(root, file))} must be square to be a set icon.");
+
+        int canvas = size + 2 * RarityIcon.Padding(size, rarities);
+        icon = CreateMipped(device, canvas, canvas, RarityIcon.Paint(pixels, size, rarities, style));
+        _textures.Add(key, icon);
+        return icon;
+    }
+
+    // A texture of the given pixels (premultiplied) with each smaller copy of it after the first.
+    private static Texture2D CreateMipped(GraphicsDevice device, int width, int height, Color[] level)
+    {
+        var mipped = new Texture2D(device, width, height, mipmap: true, SurfaceFormat.Color);
         for (int i = 0; ; i++)
         {
             mipped.SetData(i, null, level, 0, width * height);
@@ -329,7 +362,6 @@ internal sealed class GameData(string root) : IDisposable
             height = smallHeight;
         }
 
-        _textures.Add(key, mipped);
         return mipped;
     }
 

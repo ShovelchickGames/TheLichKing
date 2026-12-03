@@ -797,22 +797,34 @@ internal sealed record FrameRules(
     float X, float Y, float Size, float LineHeight, float MaxWidth, float CutoutX, float CutoutTop, float CutoutGap);
 
 /// <summary>AppData/Card/Rarities.json</summary>
+/// <param name="OutlineWidth">The width of a set icon's outline, as a fraction of the icon's width.</param>
+/// <param name="GlowRadius">How far a glow reaches from a set icon's edge, as a fraction of the icon's width.</param>
 /// <param name="Rarities">
-/// The official rarities, from the most common to the rarest. A card's <c>rarity</c> must be one of them, and a
+/// The official rarities, from the most common to the rarest. A card's <c>rarity</c> must name one of them, and a
 /// rarity ranks above those before it in this list.
 /// </param>
-internal sealed record RaritySettings(string[] Rarities)
+internal sealed record RaritySettings(float OutlineWidth, float GlowRadius, RarityStyle[] Rarities)
 {
-    /// <summary>Checks that there are rarities and that none is repeated.</summary>
+    /// <summary>Checks that there are rarities, each named once, with sensible numbers.</summary>
     /// <param name="file">The file, used in the error message.</param>
     /// <returns>This list.</returns>
-    /// <exception cref="InvalidDataException">The list is empty, or names a rarity twice or with no letters.</exception>
+    /// <exception cref="InvalidDataException">The list is empty, or a name is repeated or empty, or a number is out of range.</exception>
     public RaritySettings Validate(string file) =>
-        Rarities.Length > 0 && Rarities.All(name => !string.IsNullOrWhiteSpace(name))
-            && Rarities.Distinct(StringComparer.OrdinalIgnoreCase).Count() == Rarities.Length
+        Rarities.Length > 0 && Rarities.All(rarity => !string.IsNullOrWhiteSpace(rarity.Name) && rarity.Gradient is >= 0 and <= 1)
+            && Rarities.Select(rarity => rarity.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Rarities.Length
+            && OutlineWidth >= 0 && GlowRadius >= 0
             ? this
-            : throw new InvalidDataException($"{file} must list at least one rarity, each named once.");
+            : throw new InvalidDataException(
+                $"{file} must list at least one rarity, each named once, with a gradient from 0 to 1, and no negative outlineWidth or glowRadius.");
 }
+
+/// <summary>One rarity, and how a set icon looks on a card of that rarity.</summary>
+/// <param name="Name">The rarity's name, which a card's <c>rarity</c> uses.</param>
+/// <param name="Color">The colour the set icon is filled with.</param>
+/// <param name="Outline">The colour of a thin line just inside the icon's edge; none if the icon has no outline.</param>
+/// <param name="Gradient">How much the fill lightens at the top and darkens at the bottom, 0 for a flat colour to 1.</param>
+/// <param name="Glow">The colour of a glow around the icon; none if it has no glow.</param>
+internal sealed record RarityStyle(string Name, Color Color, Color? Outline = null, float Gradient = 0, Color? Glow = null);
 
 /// <summary>The coloured card frames and where words go on them. Positions are in frame units.</summary>
 /// <param name="Width">The frame image's width in frame units.</param>
@@ -831,6 +843,7 @@ internal sealed record RaritySettings(string[] Rarities)
 /// <param name="Stats">The attack and defense, centred.</param>
 /// <param name="ArtWindow">Where a card's art goes: the frame's picture window. The art fills it, cut at the sides or the top and bottom to fit.</param>
 /// <param name="SetIcon">Where the card's set icon goes, at the right of the type bar.</param>
+/// <param name="LargeRules">How much bigger the rules text is on a hovered or enlarged card.</param>
 /// <param name="Compact">Where the name, rules and numbers go on the simpler card of the hand view.</param>
 internal sealed record CardFrameSettings(
     float Width,
@@ -848,6 +861,7 @@ internal sealed record CardFrameSettings(
     FrameRules Rules,
     FrameLine Stats,
     FrameIcon SetIcon,
+    FrameLargeRules LargeRules,
     FrameWindow ArtWindow,
     FrameCompact Compact);
 
@@ -857,6 +871,14 @@ internal sealed record CardFrameSettings(
 /// <param name="Width">The width.</param>
 /// <param name="Height">The height.</param>
 internal sealed record FrameWindow(float X, float Y, float Width, float Height);
+
+/// <summary>How the rules text grows on a hovered or enlarged card, whose frame is drawn much larger than on the board.</summary>
+/// <param name="Scale">What the text size and the distance between lines are multiplied by.</param>
+/// <param name="LastBaseline">
+/// The lowest baseline the text may reach, in frame units. If the text would go below it, it is drawn smaller, down to
+/// its usual size, until it fits.
+/// </param>
+internal sealed record FrameLargeRules(float Scale, float LastBaseline);
 
 /// <summary>Where a set's icon goes on a full card's frame, in frame units.</summary>
 /// <param name="X">The left edge.</param>

@@ -60,6 +60,8 @@ internal sealed class GameBoardScene : IScene
     private readonly float?[] _portraitCentreY = new float?[2];
     private (string Words, TurnPhase? Phase)[]? _phaseNames;
     private (float Left, float Total)? _phaseStrip;
+    // The spell effects read from their files during this match, by file.
+    private readonly Dictionary<string, SpellEffect> _effects = [];
     private bool _sortDescending = true;
     // How long the card now being dragged has been in the air.
     private float _afloat;
@@ -130,7 +132,11 @@ internal sealed class GameBoardScene : IScene
         }
 
         _behavior = _data.LoadBehavior(opponent);
-        _match = new Match(rules, _data.LoadDeck(_setup.Player, rules), _data.LoadDeck(opponent, rules), _random);
+        // Read once for both decks. Files are read again for every match, so edits to them show in the next one.
+        CardSet library = _data.LoadSets();
+        _match = new Match(rules, _data.LoadDeck(_setup.Player, rules, library), _data.LoadDeck(opponent, rules, library),
+            _random);
+        _effects.Clear();
         _sleep.Fades.Clear();
         ForgetLayout();
         _stackFrom.Clear();
@@ -453,7 +459,9 @@ internal sealed class GameBoardScene : IScene
         if (card.Effect is not { } file || targetCard is null)
             return;
 
-        SpellEffect effect = _data.Load<SpellEffect>(file).Validate(file);
+        if (!_effects.TryGetValue(file, out SpellEffect? effect))
+            _effects[file] = effect = _data.Load<SpellEffect>(file).Validate(file);
+
         _animation = new SpellAnimation(effect, from.ToVector2(), SlotBounds(target, slot).Center.ToVector2(),
             image => _data.LoadTexture(_device, image),
             effect.ImpactSound is { } sound ? _data.LoadSound(sound) : null);

@@ -32,3 +32,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 014 | 2026-12-03 | [Splitting up the board scene](014-splitting-the-board-scene.md) | Card drawing, card text, geometry, life changes and sleep icons move out of the 2,400-line board scene; the pure parts get tests. |
 | 015 | 2026-12-03 | [Layout computed once per match](015-layout-computed-once.md) | The board keeps its design-pixel positions and the hand's spread instead of working them out many times a frame. |
 | 016 | 2026-12-03 | [Telling one copy of a card from another](016-creature-identity.md) | Creatures on the board get their own numbers, so an interrupt cannot hit a later copy of its target. |
+| 017 | 2026-12-03 | [Fewer file reads](017-fewer-file-reads.md) | The set and mob files are read once per match start, and spell effects once per match. |

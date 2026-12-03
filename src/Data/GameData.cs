@@ -170,11 +170,12 @@ internal sealed class GameData(string root) : IDisposable
     /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>
     /// <param name="rules">The rules giving the deck size.</param>
+    /// <param name="library">The cards of all the sets, if already read with <see cref="LoadSets"/>; read here if null.</param>
     /// <returns>The cards in the deck.</returns>
     /// <exception cref="InvalidDataException">
     /// The deck is in neither or both of the character file and a deck file, or it is not a valid deck.
     /// </exception>
-    public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules)
+    public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules, CardSet? library = null)
     {
         CharacterData character = Load<CharacterData>(side.Character);
         character.Validate(side.Character, Load<CardFrameSettings>(Load<BoardSettings>("GameBoard/GameBoard.json").CardFrames).Frames.Keys);
@@ -186,7 +187,7 @@ internal sealed class GameData(string root) : IDisposable
         }
 
         DeckList deck = own is null ? Load<DeckList>(side.Deck!) : new DeckList(own);
-        return deck.Build(LoadSets(), rules.DeckSize, side.Deck ?? side.Character, rules.MaxCopies);
+        return deck.Build(library ?? LoadSets(), rules.DeckSize, side.Deck ?? side.Character, rules.MaxCopies);
     }
 
     /// <summary>Finds the icon of every set that has one.</summary>

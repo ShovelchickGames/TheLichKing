@@ -1,0 +1,1 @@
+# %GameName%: Notices

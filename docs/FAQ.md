@@ -1,0 +1,1 @@
+# %GameName%: Frequently Asked Questions

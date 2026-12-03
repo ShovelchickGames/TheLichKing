@@ -1,0 +1,1 @@
+# %GameName%: Design document

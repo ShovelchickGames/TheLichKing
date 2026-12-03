@@ -92,6 +92,44 @@ internal static class WindowLimits
         _ = SDL_ShowSimpleMessageBox(errorIcon, title, message, IntPtr.Zero);
     }
 
+    /// <summary>Lets the window be as large as the system allows again, after <see cref="SetMaximumSize"/>.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    public static void LiftMaximumSize(IntPtr window) => SDL_SetWindowMaximumSize(window, 100000, 100000);
+
+    private static volatile bool _closeAsked;
+    private static SdlEventFilter? _quitFilter;
+
+    /// <summary>
+    /// Keeps the window's Close button, and Alt+F4, from ending the game at once: the request is held, for the game
+    /// to answer, such as with a question, and then see with <see cref="TakeCloseRequest"/>.
+    /// </summary>
+    public static void HoldCloseRequests()
+    {
+        const int quit = 0x100, windowEvent = 0x200, closeKind = 14;
+        _quitFilter = (_, sdlEvent) =>
+        {
+            // The Close button is a close event for the window, and then a quit event once the last window is closed;
+            // the game stops on either.
+            int type = Marshal.ReadInt32(sdlEvent);
+            if (type != quit && !(type == windowEvent && Marshal.ReadByte(sdlEvent, 12) == closeKind))
+                return 1;
+
+            _closeAsked = true;
+            // Returning zero drops the event, so the game does not stop.
+            return 0;
+        };
+        SDL_SetEventFilter(_quitFilter, IntPtr.Zero);
+    }
+
+    /// <summary>Tells whether the player has asked to close the window since the last time, and forgets it.</summary>
+    /// <returns><see langword="true"/> if the Close button was pressed.</returns>
+    public static bool TakeCloseRequest()
+    {
+        bool asked = _closeAsked;
+        _closeAsked = false;
+        return asked;
+    }
+
     /// <summary>
     /// The size of the desktop the window is on, less the window's own title bar and borders, so that a window
     /// of that client size fits the desktop without the task bar or menu bar. Falls back to the whole desktop
@@ -260,6 +298,9 @@ internal static class WindowLimits
 
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_AddEventWatch(SdlEventFilter filter, IntPtr userdata);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_SetEventFilter(SdlEventFilter filter, IntPtr userdata);
 
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMaximumSize(IntPtr window, int maxWidth, int maxHeight);

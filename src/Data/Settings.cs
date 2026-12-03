@@ -26,7 +26,65 @@ internal sealed record GameSettings(
 /// <param name="Skip">The keys and buttons that skip the intro, which a click also does.</param>
 /// <param name="Quit">What closes the game.</param>
 /// <param name="FullScreen">What switches between the window and full screen, once play has begun.</param>
-internal sealed record InputSettings(InputBinding Skip, InputBinding Quit, InputBinding FullScreen);
+/// <param name="Confirm">What answers yes to a question the game asks.</param>
+/// <param name="Cancel">What answers no to a question the game asks.</param>
+internal sealed record InputSettings(
+    InputBinding Skip, InputBinding Quit, InputBinding FullScreen, InputBinding Confirm, InputBinding Cancel);
+
+/// <summary>AppData/Game/Dialog.json: the questions the game asks, such as whether to leave the game.</summary>
+/// <param name="Font">The font settings file for the words.</param>
+/// <param name="DesignWidth">The width of the area the sizes below are written for, which scales to the window.</param>
+/// <param name="DesignHeight">The height of that area.</param>
+/// <param name="DimColor">The colour the screen behind the question is darkened with.</param>
+/// <param name="DimOpacityFraction">How strongly, 0 to 1.</param>
+/// <param name="Panel">The box the question is in.</param>
+/// <param name="Message">The question's words.</param>
+/// <param name="Button">The two answer buttons.</param>
+/// <param name="Dialogs">The questions, by the name the game asks for: <c>forfeit</c> and <c>exit</c>.</param>
+internal sealed record DialogSettings(
+    string Font, int DesignWidth, int DesignHeight, Color DimColor, float DimOpacityFraction,
+    DialogPanel Panel, DialogMessage Message, DialogButton Button, Dictionary<string, DialogText> Dialogs);
+
+/// <summary>The box a question is in, in design pixels.</summary>
+/// <param name="Width">The width.</param>
+/// <param name="Height">The height.</param>
+/// <param name="Color">The fill.</param>
+/// <param name="BorderColor">The outline's colour.</param>
+/// <param name="BorderWidth">The outline's width.</param>
+/// <param name="CornerRadius">The corner radius.</param>
+internal sealed record DialogPanel(int Width, int Height, Color Color, Color BorderColor, int BorderWidth, int CornerRadius);
+
+/// <summary>A question's words, in design pixels.</summary>
+/// <param name="Size">The text size.</param>
+/// <param name="Color">The colour.</param>
+/// <param name="Top">The space between the box's top and the first line.</param>
+/// <param name="MaxWidth">The width a line is wrapped to.</param>
+/// <param name="MaxLines">The most lines.</param>
+internal sealed record DialogMessage(int Size, Color Color, int Top, int MaxWidth, int MaxLines);
+
+/// <summary>The yes and no buttons, in design pixels.</summary>
+/// <param name="Width">The width of each.</param>
+/// <param name="Height">The height of each.</param>
+/// <param name="Gap">The space between them.</param>
+/// <param name="BottomMargin">The space between them and the box's bottom.</param>
+/// <param name="TextSize">The size of their words.</param>
+/// <param name="CornerRadius">The corner radius.</param>
+/// <param name="ConfirmColor">The yes button's fill.</param>
+/// <param name="ConfirmHoverColor">Its fill under the pointer.</param>
+/// <param name="ConfirmTextColor">Its words.</param>
+/// <param name="CancelColor">The no button's fill.</param>
+/// <param name="CancelHoverColor">Its fill under the pointer.</param>
+/// <param name="CancelTextColor">Its words.</param>
+internal sealed record DialogButton(
+    int Width, int Height, int Gap, int BottomMargin, int TextSize, int CornerRadius,
+    Color ConfirmColor, Color ConfirmHoverColor, Color ConfirmTextColor,
+    Color CancelColor, Color CancelHoverColor, Color CancelTextColor);
+
+/// <summary>One question's words.</summary>
+/// <param name="Message">The question.</param>
+/// <param name="Confirm">The yes button's label.</param>
+/// <param name="Cancel">The no button's label.</param>
+internal sealed record DialogText(string Message, string Confirm, string Cancel);
 
 /// <summary>The keys and gamepad buttons for one action.</summary>
 /// <param name="Keys">The keyboard keys.</param>

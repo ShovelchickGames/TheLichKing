@@ -1,0 +1,18 @@
+{
+  "font": "Game/Fonts/UiFont.json",
+  "designWidth": 1280,
+  "designHeight": 720,
+  "dimColor": "#000000",
+  "dimOpacityFraction": 0.6,
+  "panel": { "width": 540, "height": 200, "color": "#1E3136", "borderColor": "#F0EADB", "borderWidth": 2, "cornerRadius": 14 },
+  "message": { "size": 26, "color": "#F0EADB", "top": 38, "maxWidth": 460, "maxLines": 3 },
+  "button": {
+    "width": 200, "height": 52, "gap": 24, "bottomMargin": 32, "textSize": 22, "cornerRadius": 8,
+    "confirmColor": "#F0EADB", "confirmHoverColor": "#FFFFFF", "confirmTextColor": "#1E3136",
+    "cancelColor": "#4C666E", "cancelHoverColor": "#5E7A83", "cancelTextColor": "#F0EADB"
+  },
+  "dialogs": {
+    "forfeit": { "message": "Forfeit the match and return to the title screen?", "confirm": "Forfeit", "cancel": "Keep playing" },
+    "exit": { "message": "Exit the game?", "confirm": "Exit", "cancel": "Stay" }
+  }
+}

@@ -26,6 +26,7 @@ internal sealed class GameBoardScene : IScene
     private readonly Dictionary<string, string> _setIcons;
     private readonly Dictionary<string, string> _cardArt;
     private readonly RaritySettings _raritySettings;
+    private readonly Texture2D _arrowImage;
     private readonly string[] _rarities;
 
     private readonly SpriteBatch _sprites;
@@ -99,6 +100,7 @@ internal sealed class GameBoardScene : IScene
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
         _rounded = new RoundedShapes(device);
+        _arrowImage = MakeArrow(device);
 
         _setup = data.Load<MatchSettings>("Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Match.json"));
@@ -156,6 +158,9 @@ internal sealed class GameBoardScene : IScene
 
     /// <inheritdoc/>
     public bool ClosesOnQuit => _zoom is not null;
+
+    /// <inheritdoc/>
+    public string? QuitConfirmation => "forfeit";
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -1938,27 +1943,30 @@ internal sealed class GameBoardScene : IScene
     /// <summary>Checks whether a point is on the round End Turn button.</summary>
     /// <param name="point">The point, in design pixels.</param>
     /// <returns>True if the point is inside the circle.</returns>
-    /// <summary>The arrow that flips the sort direction: at the bottom of the screen, right of the sort name, ending just left of where the hand starts.</summary>
+    /// <summary>The arrow that flips the sort direction: just right of the sort name's button.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
     private Rectangle DirectionBox()
     {
         HandSortButtonBox box = Layout.HandSortButton;
-        int right = SlotBounds(Side.Player, 0).Left - box.OffsetX;
-        return new Rectangle(right - box.Height, Visible().Bottom - box.BottomMargin - box.Height, box.Height, box.Height);
+        Rectangle name = SortBox();
+        return new Rectangle(name.Right + box.Gap, name.Top, box.Height, box.Height);
     }
 
     /// <summary>
-    /// The button, left of the arrow, that shows the current sort, left-justified, and sorts again. It is as wide as
-    /// the longest name, so the arrow does not move as the name changes.
+    /// The button that shows the current sort, with its name left-justified, and sorts again. It starts where the
+    /// widest name would, so it stays put as the name changes, and it ends just after the name it shows, which is
+    /// where the arrow follows.
     /// </summary>
     /// <returns>Where the button is, in design pixels.</returns>
     private Rectangle SortBox()
     {
         HandSortButtonBox box = Layout.HandSortButton;
         float widest = box.Order.Max(name => _font.Width(name.ToUpperInvariant(), box.TextSize));
-        int width = (int)MathF.Ceiling(widest) + 2 * box.Padding;
-        Rectangle arrow = DirectionBox();
-        return new Rectangle(arrow.Left - box.Gap - width, arrow.Top, width, box.Height);
+        // Where the arrow would end, just left of where the hand starts, with the widest name before it.
+        int right = SlotBounds(Side.Player, 0).Left - box.OffsetX;
+        int left = right - box.Height - box.Gap - ((int)MathF.Ceiling(widest) + 2 * box.Padding);
+        int width = (int)MathF.Ceiling(_font.Width(_sortLabel, box.TextSize)) + 2 * box.Padding;
+        return new Rectangle(left, Visible().Bottom - box.BottomMargin - box.Height, width, box.Height);
     }
 
     /// <summary>Sorts the hand by the next key; each click moves on, and after the last it starts again.</summary>
@@ -2005,6 +2013,42 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>
+    /// Makes the picture of the sort arrow, pointing up, large and with smooth edges, with smaller copies of itself
+    /// so that it stays smooth when it is drawn small.
+    /// </summary>
+    /// <param name="device">The graphics device to make it on.</param>
+    /// <returns>The picture, white, to be tinted when drawn.</returns>
+    private static Texture2D MakeArrow(GraphicsDevice device)
+    {
+        const int width = 128, height = 102, samples = 8;
+        var pixels = new Color[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                // The share of the pixel inside the triangle, from a grid of points in it.
+                int inside = 0;
+                for (int sy = 0; sy < samples; sy++)
+                {
+                    for (int sx = 0; sx < samples; sx++)
+                    {
+                        float px = x + (sx + 0.5f) / samples;
+                        float py = y + (sy + 0.5f) / samples;
+                        // The triangle is as wide as the picture at its bottom and a point at its top.
+                        if (MathF.Abs(px - width / 2f) <= width / 2f * py / height)
+                            inside++;
+                    }
+                }
+
+                float alpha = inside / (float)(samples * samples);
+                pixels[y * width + x] = new Color(alpha, alpha, alpha, alpha);
+            }
+        }
+
+        return GameData.CreateMipped(device, width, height, pixels);
+    }
+
+    /// <summary>
     /// Compares two cards by one sort key. A card with no rarity sorts as less rare than every rarity; the rarer a
     /// card, the later it comes.
     /// </summary>
@@ -2040,16 +2084,13 @@ internal sealed class GameBoardScene : IScene
         HandSortButtonBox box = Layout.HandSortButton;
         Rectangle space = DirectionBox();
 
-        // An arrow pointing up for ascending, down for descending, as rows of one pixel.
+        // An arrow pointing up for ascending, down for descending, with smooth edges.
         int across = box.TriangleSize;
         int tall = (int)MathF.Round(across * 0.8f);
         Vector2 middle = space.Center.ToVector2();
-        for (int row = 0; row < tall; row++)
-        {
-            float widthHere = across * (_sortDescending ? tall - row : row + 1) / tall;
-            Fill(new Rectangle((int)MathF.Round(middle.X - widthHere / 2), (int)MathF.Round(middle.Y - tall / 2f) + row,
-                (int)MathF.Round(widthHere), 1), colors.Text);
-        }
+        var arrow = new Rectangle((int)MathF.Round(middle.X - across / 2f), (int)MathF.Round(middle.Y - tall / 2f), across, tall);
+        _sprites.Draw(_arrowImage, arrow, null, colors.Text, 0, Vector2.Zero,
+            _sortDescending ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
 
         // The name starts at the button's left edge, next to the arrow.
         Rectangle name = SortBox();
@@ -2378,5 +2419,6 @@ internal sealed class GameBoardScene : IScene
         _sprites.Dispose();
         _pixel.Dispose();
         _rounded.Dispose();
+        _arrowImage.Dispose();
     }
 }

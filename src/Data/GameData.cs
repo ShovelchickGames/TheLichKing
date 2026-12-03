@@ -321,7 +321,7 @@ internal sealed class GameData(string root) : IDisposable
     }
 
     // A texture of the given pixels (premultiplied) with each smaller copy of it after the first.
-    private static Texture2D CreateMipped(GraphicsDevice device, int width, int height, Color[] level)
+    internal static Texture2D CreateMipped(GraphicsDevice device, int width, int height, Color[] level)
     {
         var mipped = new Texture2D(device, width, height, mipmap: true, SurfaceFormat.Color);
         for (int i = 0; ; i++)

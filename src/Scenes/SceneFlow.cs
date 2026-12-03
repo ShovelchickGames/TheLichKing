@@ -12,6 +12,9 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
     /// <summary>Makes the first screen.</summary>
     public IScene Start() => Create(0);
 
+    /// <summary>Makes the title screen again, with the screens after it, as when a match is given up.</summary>
+    public IScene ReturnToTitle() => Create(Math.Max(0, Array.IndexOf(flow.Scenes, SceneId.Title)));
+
     // Each screen is made only when the one before it finishes.
     private IScene Create(int index)
     {

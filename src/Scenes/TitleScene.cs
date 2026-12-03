@@ -1,5 +1,5 @@
 // 261203_code
-// 261130_documentation
+// 261203_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -43,6 +43,9 @@ internal sealed class TitleScene : IScene
         if (_settings.AppearanceSound is { } sound)
             _appearanceSound = data.LoadSound(sound);
     }
+
+    /// <inheritdoc/>
+    public string? QuitConfirmation => "exit";
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)

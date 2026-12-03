@@ -24,9 +24,13 @@ public class LichKingGame : Game
     private bool _clickWasDown;
     private bool _rightWasDown;
     private bool _quitWasDown;
-    private bool _quitUsed;
     private bool _drawingLive;
     private bool _fullScreen;
+    private SceneFlow? _flow;
+    private ConfirmDialog? _dialog;
+    private bool _resizeHooked;
+    private bool _confirmWasDown;
+    private bool _cancelWasDown;
     private Point _playWindowSize;
     private Point _largestWindow;
     private bool _fullScreenWasDown;
@@ -78,9 +82,42 @@ public class LichKingGame : Game
         WindowLimits.SetMinimumSize(Window.Handle, smallestWidth, (int)Math.Round(smallestWidth / ratio));
         WindowLimits.SetMaximumSize(Window.Handle, _largestWindow.X, _largestWindow.Y);
         _playWindowSize = Window.ClientBounds.Size;
+        if (_resizeHooked)
+            return;
+
+        // Once, however many times the player comes back to the board.
+        _resizeHooked = true;
         Window.ClientSizeChanged += KeepPlayWindowAspect;
         WindowLimits.LockAspect(Window.Handle, _settings.WindowWidth, _settings.WindowHeight);
         WindowLimits.WatchResize(DrawWhileResizing);
+    }
+
+    /// <summary>
+    /// Gives the window back its fixed size, as for the title screen, when play is given up: it cannot be resized,
+    /// full screen is left, and it goes to the middle of the desktop.
+    /// </summary>
+    private void OpenFixedWindow()
+    {
+        if (_fullScreen)
+            ToggleFullScreen();
+
+        Window.AllowUserResizing = false;
+        _largestWindow = default;
+        WindowLimits.SetMinimumSize(Window.Handle, 1, 1);
+        WindowLimits.LiftMaximumSize(Window.Handle);
+        _graphics.PreferredBackBufferWidth = _settings.StartWindowWidth;
+        _graphics.PreferredBackBufferHeight = _settings.StartWindowHeight;
+        _graphics.ApplyChanges();
+        WindowLimits.Center(Window.Handle);
+    }
+
+    /// <summary>Gives up the match: the board goes, and the title screen comes back, in its own window.</summary>
+    private void ReturnToTitle()
+    {
+        OpenFixedWindow();
+        IScene title = _flow!.ReturnToTitle();
+        _scene?.Dispose();
+        _scene = title;
     }
 
     /// <summary>
@@ -149,7 +186,7 @@ public class LichKingGame : Game
         if (_fullScreen)
         {
             _windowedSize = Window.ClientBounds.Size;
-            WindowLimits.SetMaximumSize(Window.Handle, 0, 0);
+            WindowLimits.LiftMaximumSize(Window.Handle);
             DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
             _graphics.HardwareModeSwitch = false;
             _graphics.PreferredBackBufferWidth = display.Width;
@@ -174,8 +211,9 @@ public class LichKingGame : Game
     /// <summary>Keeps the gameplay window at the board's width-to-height ratio while resizing.</summary>
     private void KeepPlayWindowAspect(object? sender, EventArgs args)
     {
-        // Full screen takes the whole display; the board keeps its own ratio inside it.
-        if (_fullScreen)
+        // Full screen takes the whole display; the board keeps its own ratio inside it. Before and after play the
+        // window is fixed.
+        if (_fullScreen || _largestWindow.X <= 0)
             return;
 
         Point size = Window.ClientBounds.Size;
@@ -216,7 +254,10 @@ public class LichKingGame : Game
     protected override void LoadContent()
     {
         FlowSettings flow = _data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
-        _scene = new SceneFlow(GraphicsDevice, _data, flow).Start();
+        _flow = new SceneFlow(GraphicsDevice, _data, flow);
+        _dialog = new ConfirmDialog(GraphicsDevice, _data);
+        WindowLimits.HoldCloseRequests();
+        _scene = _flow.Start();
         if (_scene.ResizableWindow)
             OpenResizableWindow();
     }
@@ -226,6 +267,7 @@ public class LichKingGame : Game
     {
         _scene?.Dispose();
         _scene = null;
+        _dialog?.Dispose();
         _data.Dispose();
         base.UnloadContent();
     }
@@ -235,21 +277,48 @@ public class LichKingGame : Game
     {
         GamePadState gamePad = GamePad.GetState(PlayerIndex.One);
         KeyboardState keyboard = Keyboard.GetState();
-        // The quit key first closes what a scene has open, such as an enlarged card; only a press that finds
-        // nothing open, and not the same press held on, closes the game.
-        bool quitDown = _input.Quit.IsDown(keyboard, gamePad);
-        bool quitPressed = quitDown && !_quitWasDown;
-        bool closesFirst = quitPressed && _scene is { ClosesOnQuit: true };
-        if (closesFirst)
-            _quitUsed = true;
-        if (!quitDown)
-            _quitUsed = false;
-        if (quitDown && !closesFirst && !_quitUsed)
+        MouseState mouse = Mouse.GetState();
+        bool clickDown = mouse.LeftButton == ButtonState.Pressed;
+        bool rightDown = mouse.RightButton == ButtonState.Pressed;
+        bool confirmDown = _input.Confirm.IsDown(keyboard, gamePad);
+        bool cancelDown = _input.Cancel.IsDown(keyboard, gamePad);
+
+        // A question open over the game gets the keys and the mouse, and the scene waits behind it.
+        bool asking = _dialog is { IsOpen: true };
+        if (_dialog is { IsOpen: true } question)
         {
-            Exit();
+            string name = question.Name!;
+            DialogAnswer answer = question.Update(mouse.Position, IsActive && clickDown && !_clickWasDown,
+                confirmDown && !_confirmWasDown, cancelDown && !_cancelWasDown);
+            if (answer == DialogAnswer.Confirmed)
+            {
+                if (name == "forfeit")
+                    ReturnToTitle();
+                else
+                    Exit();
+            }
+        }
+
+        // The quit key first closes what a scene has open, such as an enlarged card. A press that finds nothing
+        // open asks the scene's question, such as whether to give up the match, or if it has none ends the game; so
+        // does the window's Close button.
+        bool quitDown = _input.Quit.IsDown(keyboard, gamePad);
+        bool quitPressed = quitDown && !_quitWasDown && !asking;
+        bool closesFirst = quitPressed && _scene is { ClosesOnQuit: true };
+        bool closeAsked = WindowLimits.TakeCloseRequest() && !asking;
+        if ((quitPressed && !closesFirst) || closeAsked)
+        {
+            // The Close button asks the exit question only where there is one for leaving the game.
+            string? asked = closeAsked ? (_scene?.QuitConfirmation == "exit" ? "exit" : null) : _scene?.QuitConfirmation;
+            if (asked is not null)
+                _dialog!.Open(asked);
+            else
+                Exit();
         }
 
         _quitWasDown = quitDown;
+        _confirmWasDown = confirmDown;
+        _cancelWasDown = cancelDown;
 
         if (!_fullScreen && _largestWindow.X > 0 && WindowLimits.IsMaximized(Window.Handle))
             FitMaximizedWindow();
@@ -261,12 +330,8 @@ public class LichKingGame : Game
 
         bool skipDown = _input.Skip.IsDown(keyboard, gamePad);
 
-        MouseState mouse = Mouse.GetState();
-        bool clickDown = mouse.LeftButton == ButtonState.Pressed;
-        bool rightDown = mouse.RightButton == ButtonState.Pressed;
-
-        // Scenes pause while the window is in the background.
-        if (_scene is { } scene && IsActive)
+        // Scenes pause while the window is in the background, and while a question is open.
+        if (_scene is { } scene && IsActive && _dialog is not { IsOpen: true } && !asking)
         {
             IScene next = scene.Update(gameTime.ElapsedGameTime,
                 new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown,
@@ -300,6 +365,7 @@ public class LichKingGame : Game
     protected override void Draw(GameTime gameTime)
     {
         _scene?.Draw();
+        _dialog?.Draw();
         base.Draw(gameTime);
     }
 }

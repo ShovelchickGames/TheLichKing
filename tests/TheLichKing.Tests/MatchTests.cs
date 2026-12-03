@@ -867,7 +867,10 @@ public class MatchTests
         Assert.True(frames.LargeRules.LastBaseline < frames.Height);
     }
 
-    /// <summary>The window the board opens in has the board's own shape, so that it starts with no black bars.</summary>
+    /// <summary>
+    /// The window the board opens in, and the smallest it can be, have the board's own size, so that it starts with no
+    /// black bars and has none at its smallest.
+    /// </summary>
     [Fact]
     public void ThePlayWindowHasTheBoardsShape()
     {
@@ -875,7 +878,8 @@ public class MatchTests
         GameSettings game = data.Load<GameSettings>("Game/Game.json");
         BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
         Assert.Equal((double)board.DesignWidth / board.DesignHeight, (double)game.WindowWidth / game.WindowHeight, 3);
-        Assert.True(game.MinWindowWidth <= game.WindowWidth && game.MinWindowHeight <= game.WindowHeight);
+        Assert.Equal((board.DesignWidth, board.DesignHeight), (game.WindowWidth, game.WindowHeight));
+        Assert.Equal((board.DesignWidth, board.DesignHeight), (game.MinWindowWidth, game.MinWindowHeight));
     }
 
     /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>

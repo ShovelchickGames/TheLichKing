@@ -22,7 +22,7 @@ In order, the iteration went like this (each step is a chapter):
 
 The owner's commits are the record of the work as it was pushed: `4d47f27` (rarities and Beta), `3618746` (the Shagobeth deck and card presentation), `32d4b29` (Beta's art), and the commits from `9de91fc` to `30a350f` for the board and the review.
 
-The documents were then brought up to date. The CHANGELOG and the release notes (`rn1.0.md`, from the template `rnX.Y.md`) describe version 1.0.0.0. The manual describes the game as it plays: Shagobeth, the ladder of Zombies, Rats and Bats, the phases, interrupts and the stack, sorting, the keys, and the two questions. The known issues and the roadmap list what is not done, separating the owner's plans from the engineering work. The FAQ and troubleshooting guide cover the new files and errors (`Card/Library.json`, the questions in `Game/Flow.json`, `AppData.version`). The notices now list the one font still in the game, Emberkeep Sans, and the NuGet packages. `docs/lore/Mob-Colors.md` was copied from *The Dragon* because the AppData README links to it; the lore notes for the other mobs are not copied yet. The root README's badges show version 1.0 and platform Windows and macOS.
+The documents were then brought up to date. The CHANGELOG and the release notes (`rn1.0.md`, from the template `rnX.Y.md`) describe version 1.0.0.0. The manual describes the game as it plays: Shagobeth, the ladder of Zombies, Rats and Bats, the phases, interrupts and the stack, sorting, the keys, and the two questions. The known issues and the roadmap list what is not done, separating the owner's plans from the engineering work. The FAQ and troubleshooting guide cover the new files and errors (`Card/Library.json`, the questions in `Game/Flow.json`, `AppData.version`). The notices now list the one font still in the game, Emberkeep Sans, and the NuGet packages. `docs/lore/Mob-Colors.md` was copied from *The Dragon* because the AppData README links to it; the lore notes for the other mobs are not copied yet. The root README was rewritten for the release: it states the status, how to build and publish from source, the controls, the documentation and the licence, and it no longer shows the placeholder logo.
 
 ## Verification
 
@@ -39,7 +39,7 @@ Not verified: any play on screen since chapter 012; Windows, apart from chapter 
 
 - **Decision:** version 1.0.0.0, which is what the project file and `ProjectInfo.cs` already say. The owner had not settled the version; if it should be different, the project file, `app.manifest`, `ProjectInfo.cs`, the CHANGELOG, the release notes and the README badge all change together.
 - **Decision:** the lore README is left alone, since it is the owner's file and is empty.
-- **Decision:** the platform badge now says "windows | macos", as the series requires both. Windows has been checked only for the quit questions, which the known issues say.
+- **Decision:** the README does not claim a platform it has not been checked on. It says what was built and published on macOS, and what was checked on Windows.
 - **Trade-off:** the manual describes the game as its data says. Where the data and the brief differ (Shagobeth's title "the Forsaken" is in the brief but not in the data), the difference is listed in the known issues, not resolved here.
 
 ## What's next

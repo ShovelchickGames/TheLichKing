@@ -1,5 +1,5 @@
 // 261203_code
-// 261202_documentation
+// 261203_documentation
 
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
@@ -20,10 +20,17 @@ internal sealed unsafe class UiFont : IDisposable
 {
     // Letter images are made at a size in steps of this part of a pixel; the rest is the sprite batch's scaling.
     private const int StepsPerPixel = 8;
-    private const int PageSize = 512;
+    // A page is about eight times the text's pixel size across, rounded up to a power of two, so that small text does
+    // not take a large image; it is never smaller or larger than these.
+    private const int MinPageSize = 64;
+    private const int MaxPageSize = 512;
     // Sizes not drawn for this long are freed once there are more than MaxSizes of them.
     private const long UnusedMilliseconds = 3000;
     private const int MaxSizes = 16;
+    // Dragging a window edge asks for a new size every frame, so there is also a limit on how many are kept: past it,
+    // sizes not drawn for this long are freed. A frame is far shorter, and a size is only drawn within its own frame.
+    private const int HardMaxSizes = 96;
+    private const long HardUnusedMilliseconds = 500;
 
     private readonly GraphicsDevice _device;
     private readonly byte[] _file;
@@ -398,20 +405,27 @@ internal sealed unsafe class UiFont : IDisposable
         if (!_strikes.TryGetValue(key, out Strike? strike))
         {
             if (_strikes.Count >= MaxSizes)
-            {
-                foreach (int old in _strikes.Where(pair => now - pair.Value.LastUsed > UnusedMilliseconds)
-                    .Select(pair => pair.Key).ToList())
-                {
-                    _strikes[old].Dispose();
-                    _strikes.Remove(old);
-                }
-            }
+                Free(now, UnusedMilliseconds);
+            if (_strikes.Count >= HardMaxSizes)
+                Free(now, HardUnusedMilliseconds);
 
             _strikes[key] = strike = new Strike(this, key / (float)StepsPerPixel);
         }
 
         strike.LastUsed = now;
         return strike;
+    }
+
+    /// <summary>Frees the letter images of the sizes not drawn for a time.</summary>
+    /// <param name="now">The time now, in milliseconds.</param>
+    /// <param name="unused">How long a size must have gone undrawn.</param>
+    private void Free(long now, long unused)
+    {
+        foreach (int old in _strikes.Where(pair => now - pair.Value.LastUsed > unused).Select(pair => pair.Key).ToList())
+        {
+            _strikes[old].Dispose();
+            _strikes.Remove(old);
+        }
     }
 
     /// <summary>One letter's place in an image, and how far its corner is from where the pen is.</summary>
@@ -499,7 +513,8 @@ internal sealed unsafe class UiFont : IDisposable
 
             if (page is null)
             {
-                page = new Page(_font._device, Math.Max(PageSize, Math.Max(width, height)));
+                int wanted = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)(8 * Pixels));
+                page = new Page(_font._device, Math.Max(Math.Clamp(wanted, MinPageSize, MaxPageSize), Math.Max(width, height)));
                 _pages.Add(page);
             }
 

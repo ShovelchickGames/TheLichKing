@@ -47,7 +47,7 @@ internal enum FirstSide
 /// <param name="StartingLife">Each side's life at the start.</param>
 /// <param name="BoardSlots">The number of card slots on each side.</param>
 /// <param name="OpeningHandSize">The cards each side draws before the first turn.</param>
-/// <param name="MaxHandSize">The most cards a side keeps in hand; in the End phase it discards down to this. Cards may override it.</param>
+/// <param name="MaxHandSize">The most cards a side keeps in hand; in the End phase it discards down to this.</param>
 /// <param name="DeckSize">The number of cards a deck must hold.</param>
 /// <param name="MaxCopies">The most copies of one card a deck may hold.</param>
 /// <param name="ManaWellStart">The Mana Well on a side's first turn.</param>

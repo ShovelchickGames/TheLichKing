@@ -468,6 +468,7 @@ internal sealed class Match
             owner.Damage[slot] += damage;
         return false;
     }
+
     /// <summary>Ends the current side's casting. Does nothing outside the play phase.</summary>
     public void BeginBattle()
     {
@@ -528,7 +529,7 @@ internal sealed class Match
         if (Rules.ManaRefills == ManaRefill.TurnEnd)
             attacker.Mana = attacker.ManaWell;
         // The End phase: a side with too many cards discards before the turn passes.
-        if (attacker.Hand.Count > HandLimit(Current))
+        if (attacker.Hand.Count > HandLimit)
         {
             Phase = TurnPhase.End;
             return null;
@@ -539,12 +540,11 @@ internal sealed class Match
     }
 
     /// <summary>The most cards a side keeps in hand at the end of its turn.</summary>
-    /// <param name="side">The side.</param>
-    /// <returns>The limit; the rules' hand size unless something overrides it.</returns>
-    public int HandLimit(Side side) => Rules.MaxHandSize;
+    /// <returns>The rules' hand size.</returns>
+    public int HandLimit => Rules.MaxHandSize;
 
     /// <summary>How many cards the current side still has to discard, in the End phase.</summary>
-    public int MustDiscard => Phase == TurnPhase.End ? Math.Max(0, this[Current].Hand.Count - HandLimit(Current)) : 0;
+    public int MustDiscard => Phase == TurnPhase.End ? Math.Max(0, this[Current].Hand.Count - HandLimit) : 0;
 
     /// <summary>Discards a card from the current side's hand in the End phase, passing the turn once the hand is small enough.</summary>
     /// <param name="handIndex">The card's position in the hand.</param>
@@ -556,7 +556,7 @@ internal sealed class Match
             return false;
 
         side.AddToDiscard(side.TakeFromHand(handIndex));
-        if (side.Hand.Count <= HandLimit(Current))
+        if (side.Hand.Count <= HandLimit)
             PassTurn();
         return true;
     }
@@ -593,7 +593,6 @@ internal sealed class Match
         }
     }
 
-    // Ends the bonuses of a side's creatures, where the rules say they only last until its next turn.
     /// <summary>
     /// Removes a side's defense bonuses, discarding any creature that then has less than 1 defense left.
     /// </summary>

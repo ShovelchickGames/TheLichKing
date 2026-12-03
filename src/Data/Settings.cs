@@ -796,6 +796,24 @@ internal sealed record FrameLine(float X, float Y, float Size, float MaxWidth = 
 internal sealed record FrameRules(
     float X, float Y, float Size, float LineHeight, float MaxWidth, float CutoutX, float CutoutTop, float CutoutGap);
 
+/// <summary>AppData/Card/Rarities.json</summary>
+/// <param name="Rarities">
+/// The official rarities, from the most common to the rarest. A card's <c>rarity</c> must be one of them, and a
+/// rarity ranks above those before it in this list.
+/// </param>
+internal sealed record RaritySettings(string[] Rarities)
+{
+    /// <summary>Checks that there are rarities and that none is repeated.</summary>
+    /// <param name="file">The file, used in the error message.</param>
+    /// <returns>This list.</returns>
+    /// <exception cref="InvalidDataException">The list is empty, or names a rarity twice or with no letters.</exception>
+    public RaritySettings Validate(string file) =>
+        Rarities.Length > 0 && Rarities.All(name => !string.IsNullOrWhiteSpace(name))
+            && Rarities.Distinct(StringComparer.OrdinalIgnoreCase).Count() == Rarities.Length
+            ? this
+            : throw new InvalidDataException($"{file} must list at least one rarity, each named once.");
+}
+
 /// <summary>The coloured card frames and where words go on them. Positions are in frame units.</summary>
 /// <param name="Width">The frame image's width in frame units.</param>
 /// <param name="Height">The frame image's height in frame units.</param>

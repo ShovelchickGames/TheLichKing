@@ -25,6 +25,7 @@ internal sealed class GameBoardScene : IScene
     private readonly CardFrameSettings _frames;
     private readonly Dictionary<string, string> _setIcons;
     private readonly Dictionary<string, string> _cardArt;
+    private readonly string[] _rarities;
 
     private readonly SpriteBatch _sprites;
     private readonly Texture2D _pixel;
@@ -88,6 +89,7 @@ internal sealed class GameBoardScene : IScene
         _frames = data.Load<CardFrameSettings>(_settings.CardFrames);
         _setIcons = data.LoadSetIcons();
         _cardArt = data.LoadCardArt();
+        _rarities = data.LoadRarities();
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
@@ -1952,8 +1954,11 @@ internal sealed class GameBoardScene : IScene
         _raise.Clear();
     }
 
-    /// <summary>Compares two cards by one sort key. Rarity is not in the card data yet, so it never separates two cards.</summary>
-    private static int CompareBy(string key, CardDefinition a, CardDefinition b) => key switch
+    /// <summary>
+    /// Compares two cards by one sort key. A card with no rarity sorts as less rare than every rarity; the rarer a
+    /// card, the later it comes.
+    /// </summary>
+    private int CompareBy(string key, CardDefinition a, CardDefinition b) => key switch
     {
         "Name" => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase),
         "Color" => a.Color is null ? (b.Color is null ? 0 : 1)
@@ -1962,8 +1967,15 @@ internal sealed class GameBoardScene : IScene
         "Type" => a.Type.CompareTo(b.Type),
         "Attack" => a.Attack.CompareTo(b.Attack),
         "Defense" => a.Defense.CompareTo(b.Defense),
+        "Rarity" => RarityRank(a).CompareTo(RarityRank(b)),
         _ => 0
     };
+
+    /// <summary>How rare a card is: its place in Card/Rarities.json, or -1 if it has no rarity.</summary>
+    /// <param name="card">The card.</param>
+    /// <returns>The rank, larger for a rarer card.</returns>
+    private int RarityRank(CardDefinition card) =>
+        card.Rarity is { } rarity ? Array.IndexOf(_rarities, rarity) : -1;
 
     private bool OverEndTurn(Point point)
     {

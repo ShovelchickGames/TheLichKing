@@ -157,11 +157,12 @@ internal sealed record CampaignRules(CampaignStep AfterWin, CampaignStep AfterLo
 /// <param name="Heal">The life a spell gives its caster.</param>
 /// <param name="Draw">The cards a spell has its caster draw.</param>
 /// <param name="Mana">The mana a spell adds to its caster's Mana Well, and to the mana they have now.</param>
+/// <param name="Rarity">The card's rarity, one of those in Card/Rarities.json; none if the card has no rarity yet.</param>
 internal sealed record CardDefinition(
     string Id, string Name, int Cost, int Attack = 0, int Defense = 0,
     CardType Type = CardType.Creature, int Damage = 0, int DefenseBonus = 0,
     string? Effect = null, string? Color = null, string? Subtype = null,
-    int Heal = 0, int Draw = 0, int Mana = 0)
+    int Heal = 0, int Draw = 0, int Mana = 0, string? Rarity = null)
 {
     /// <summary>True for a ritual or an interrupt.</summary>
     public bool IsSpell => Type is CardType.Ritual or CardType.Interrupt;

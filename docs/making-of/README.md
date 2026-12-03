@@ -18,3 +18,6 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | --- | --- | --- | --- |
 | 001 | 2026-12-03 | [Setting up from The Dragon](001-setup.md) | The Dragon's engine and content come across under the new name. |
 | 002 | 2026-12-03 | [Alpha, and a full screen with black bars](002-alpha-and-fullscreen.md) | The first set is renamed Alpha (ALPH); the board keeps its ratio, centered with black bars, in any window size and in F11 full screen. |
+| 003 | 2026-12-03 | [The official card types](003-card-types.md) | Creature, Interrupt, Ritual, Charm and Relic; the old instants and sorceries are renamed. |
+| 004 | 2026-12-03 | [The official rarities](004-card-rarities.md) | Common, Uncommon, Rare and Epic, defined in data; cards may name one. |
+| 005 | 2026-12-03 | [The Beta set](005-beta-set.md) | Beta reprints Alpha under the same names, adds one card, and gives every card a rarity. |

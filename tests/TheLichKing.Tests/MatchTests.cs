@@ -314,7 +314,7 @@ public class MatchTests
         File.WriteAllText(Path.Combine(sets, name, name + ".json"), json);
     }
 
-    /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with another set.</summary>
+    /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with a set other than its reprint, Beta.</summary>
     [Fact]
     public void AlphaHasItsOwnCards()
     {
@@ -328,10 +328,34 @@ public class MatchTests
         var others = new HashSet<string>(
             Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Set"))
                 .Select(Path.GetFileName)
-                .Where(name => name != "Alpha")
+                .Where(name => name is not ("Alpha" or "Beta"))
                 .SelectMany(name => data.Load<SetFile>($"Set/{name}/{name}.json").Cards)
                 .Select(card => card.Name));
         Assert.DoesNotContain(alpha.Cards, card => others.Contains(card.Name));
+    }
+
+    /// <summary>
+    /// Beta reprints every Alpha card under the same name and numbers, plus one card of its own, and gives each
+    /// card a rarity from the official list.
+    /// </summary>
+    [Fact]
+    public void BetaReprintsAlphaWithOneNewCardAndRarities()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        SetFile alpha = data.Load<SetFile>("Set/Alpha/Alpha.json");
+        SetFile beta = data.Load<SetFile>("Set/Beta/Beta.json").Validate("Set/Beta/Beta.json");
+        Assert.Equal(("Beta", "BETA"), (beta.Name, beta.Code));
+        Assert.Equal(277, beta.Cards.Length);
+        Assert.All(beta.Cards, card => Assert.StartsWith("BETA-", card.Id));
+        Assert.Equal(["Common", "Rare", "Uncommon"], beta.Cards.Select(card => card.Rarity!).Distinct().Order());
+
+        // Each Alpha card is in Beta with the same numbers; the loader enforces this for every same-named pair.
+        foreach (CardDefinition card in alpha.Cards)
+            Assert.Null(card.DifferenceFrom(beta.Cards.Single(other => other.Name == card.Name)));
+        Assert.Equal(["Ward the Eclipse"], beta.Cards.Select(card => card.Name).Except(alpha.Cards.Select(card => card.Name)));
+        Assert.Equal(beta.Cards.Length, data.LoadSets().Cards.Count(card => card.Id.StartsWith("BETA-")));
+        Assert.Contains(beta.Cards, card => card.Color == "Purple");
+        Assert.Contains(data.LoadSetIcons(), icon => icon.Key == "BETA");
     }
 
     /// <summary>Every set file joins one library, and a set code may be used only once.</summary>
@@ -531,8 +555,8 @@ public class MatchTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         CardSet library = data.LoadSets();
-        Assert.Equal(766, library.Cards.Length);
-        Assert.Equal(766, library.Cards.Select(card => card.Id).Distinct().Count());
+        Assert.Equal(1043, library.Cards.Length);
+        Assert.Equal(1043, library.Cards.Select(card => card.Id).Distinct().Count());
         Assert.All(library.Cards, card => card.Validate("library"));
 
         CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
@@ -725,6 +749,41 @@ public class MatchTests
         Assert.Throws<InvalidDataException>(() => new CardDefinition("c", "C", Cost: 1).Validate("c.json"));
         Assert.Throws<InvalidDataException>(
             () => new CardDefinition("s", "S", Cost: 1, Type: CardType.Ritual).Validate("c.json"));
+    }
+
+    /// <summary>The official rarities come from data, rarest last, and a card may only name one of them.</summary>
+    [Fact]
+    public void RaritiesComeFromDataAndACardMayOnlyNameOne()
+    {
+        using (var shipped = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData")))
+        {
+            Assert.Equal(["Common", "Uncommon", "Rare", "Epic"], shipped.LoadRarities());
+        }
+
+        string root = Path.Combine(Path.GetTempPath(), "lichking-rarity-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "Set"));
+        Directory.CreateDirectory(Path.Combine(root, "Card"));
+        File.WriteAllText(Path.Combine(root, "Card", "Rarities.json"), "{ \"rarities\": [ \"Common\", \"Rare\" ] }");
+        static string Cards(string rarity) =>
+            $"{{ \"name\": \"A\", \"code\": \"AAAA\", \"cards\": [ {{ \"id\": \"AAAA-Imp\", \"name\": \"Imp\", \"cost\": 1, \"defense\": 1, \"rarity\": \"{rarity}\" }} ] }}";
+        try
+        {
+            WriteSetFile(Path.Combine(root, "Set"), "A", Cards("Rare"));
+            using (var data = new GameData(root))
+                Assert.Equal("Rare", data.LoadSets().Cards.Single().Rarity);
+
+            WriteSetFile(Path.Combine(root, "Set"), "A", Cards("Mythic"));
+            using (var data = new GameData(root))
+            {
+                string message = Assert.Throws<InvalidDataException>(() => data.LoadSets()).Message;
+                Assert.Contains("Set/A/A.json", message);
+                Assert.Contains("Mythic", message);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>

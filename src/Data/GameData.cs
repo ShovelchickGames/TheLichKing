@@ -1,5 +1,5 @@
 // 261203_code
-// 261130_documentation
+// 261203_documentation
 
 using System.Globalization;
 using System.Text.Json;
@@ -80,16 +80,28 @@ internal sealed class GameData(string root) : IDisposable
     /// </summary>
     /// <returns>The cards of all the sets and mobs.</returns>
     /// <exception cref="InvalidDataException">
-    /// There are no cards, or two cards share an id.
+    /// There are no cards, two cards share an id, or a card names a rarity that Card/Rarities.json does not list.
     /// </exception>
     public CardSet LoadSets()
     {
         Dictionary<string, (CardDefinition Card, string File)> cards = [];
         Dictionary<string, (CardDefinition Card, string File)> byName = [];
+        string[]? rarities = null;
         void Add(string file, IEnumerable<CardDefinition> found)
         {
             foreach (CardDefinition card in found)
             {
+                // A rarity is read from its file only when a card names one, and must be one it lists.
+                if (card.Rarity is { } rarity)
+                {
+                    rarities ??= LoadRarities();
+                    if (!rarities.Contains(rarity, StringComparer.Ordinal))
+                    {
+                        throw new InvalidDataException(
+                            $"{file}: the card \"{card.Id}\" has the rarity \"{rarity}\"; Card/Rarities.json lists {string.Join(", ", rarities)}.");
+                    }
+                }
+
                 if (!cards.TryAdd(card.Id, (card, file)))
                 {
                     throw new InvalidDataException(
@@ -149,6 +161,12 @@ internal sealed class GameData(string root) : IDisposable
             ? new CardSet([.. cards.Values.Select(entry => entry.Card)])
             : throw new InvalidDataException($"{root} has no cards in Set or Mob.");
     }
+
+    /// <summary>Reads the official rarities, from the most common to the rarest.</summary>
+    /// <returns>The rarity names, in rank order.</returns>
+    /// <exception cref="InvalidDataException">Card/Rarities.json is missing or does not list any rarity.</exception>
+    public string[] LoadRarities() =>
+        Load<RaritySettings>("Card/Rarities.json").Validate("Card/Rarities.json").Rarities;
 
     /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>

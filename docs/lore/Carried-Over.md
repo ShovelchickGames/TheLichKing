@@ -8,6 +8,11 @@ What *The Lich King* starts with. Entries are marked **Canon**, **Proposed** or 
 | Six colors: Purple, Red, White, Blue, Green, Colorless; a mono-colored card is drawn on its color's frame | Canon |
 | Card types are Creature, Interrupt, Ritual, Charm and Relic, and more will be added as development continues; interrupts go on a stack that resolves newest first; no keywords yet | Canon |
 | Charm and Relic are permanents that stay on the board; how they play is not set, and no card has either type yet | Open |
+| Rarities are Common, Uncommon, Rare and Epic, and more will be added as development continues | Canon |
+| Epic is the rarest rarity, after Rare; Legendary is removed for now | Canon |
+| Cards in Beta have rarities (Common, Uncommon or Rare, as in the set it comes from); cards in other sets have none yet | Canon |
+| Beta is a reprint of Alpha, one for one, plus one new card, Ward the Eclipse (the name is Proposed); it has an icon but no card art yet | Canon |
+| Which cards in other sets are which rarity is not set | Open |
 | Each set lives in its own folder with its own icon and card art named by card id, and has a name and a four-capital set code; card id is `CODE-Card_Name`; a card name is one card in every set, and only art, frame and flavor differ | Canon |
 | A turn has eight phases: Start, Draw, Mana, Primary, Combat, Secondary, Cleanup and End (data-driven, will change) | Canon |
 | A side keeps at most seven cards in hand and discards down to that in End | Canon |

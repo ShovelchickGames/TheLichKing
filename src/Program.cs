@@ -26,7 +26,7 @@ catch (Exception error)
     return 1;
 }
 
-// The game's name from AppData, or this one when AppData is what cannot be read.
+// The game's name from AppData, or the program's own when AppData is what cannot be read.
 static string Title()
 {
     try
@@ -36,6 +36,6 @@ static string Title()
     }
     catch (Exception)
     {
-        return "The Lich King";
+        return System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? "Game";
     }
 }

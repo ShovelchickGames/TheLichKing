@@ -33,7 +33,7 @@ internal static class AppDataFolder
 
         // A build already has AppData beside it. A published game runs from where it was unpacked instead.
         string beside = Path.Combine(home, Name);
-        bool published = Path.GetFileNameWithoutExtension(Environment.ProcessPath) == nameof(TheLichKing)
+        bool published = Path.GetFileNameWithoutExtension(Environment.ProcessPath) == typeof(AppDataFolder).Assembly.GetName().Name
             && !string.Equals(Path.GetFullPath(beside), Path.GetFullPath(built), StringComparison.OrdinalIgnoreCase);
         if (!published)
             return built;

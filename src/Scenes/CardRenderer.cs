@@ -284,15 +284,16 @@ internal sealed class CardRenderer
             if (_costBlocked)
             {
                 // A dark red circle on the frame's own, just inside its ring.
-                float radius = cost.Size * 0.78f * scale;
-                Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * 0.33f) * scale);
+                FrameCostDisc costDisc = _frames.CostDisc;
+                float radius = cost.Size * costDisc.RadiusFraction * scale;
+                Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * costDisc.RiseFraction) * scale);
                 var disc = new Rectangle((int)MathF.Round(at.X - radius), (int)MathF.Round(at.Y - radius),
                     (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
                 _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(frame.BlockedCostColor, tint));
             }
 
             _cardFont.DrawCentred(_sprites, $"{card.Cost}",
-                Top(cost.X, cost.Y, cost.Size) + new Vector2(0, cost.Size * scale * 0.5f), cost.Size * scale, ink);
+                Top(cost.X, cost.Y, cost.Size) + new Vector2(0, cost.Size * scale * _frames.CostDisc.TextDropFraction), cost.Size * scale, ink);
         }
 
         // A full card shows its set's icon at the right of the type bar; the card in hand has no room for it.

@@ -12,7 +12,7 @@
     "cancelColor": "#4C666E", "cancelHoverColor": "#5E7A83", "cancelTextColor": "#F0EADB"
   },
   "dialogs": {
-    "forfeit": { "message": "Forfeit the match and return to the title screen?", "confirm": "Forfeit", "cancel": "Keep playing" },
-    "exit": { "message": "Exit the game?", "confirm": "Exit", "cancel": "Stay" }
+    "forfeit": { "message": "Forfeit the match and return to the title screen?", "confirm": "Forfeit", "cancel": "Keep playing", "onConfirm": "ReturnToTitle" },
+    "exit": { "message": "Exit the game?", "confirm": "Exit", "cancel": "Stay", "onConfirm": "ExitGame" }
   }
 }

@@ -33,6 +33,7 @@
   "stats": { "x": 215, "y": 332, "size": 17 },
   "artWindow": { "x": 12, "y": 53, "width": 226, "height": 167 },
   "setIcon": { "x": 219, "y": 226, "size": 16 },
+  "costDisc": { "radiusFraction": 0.78, "riseFraction": 0.33, "textDropFraction": 0.5 },
   "notch": { "sampleX": 100, "sampleY": 290, "left": 180, "right": 238, "top": 300, "bottom": 338, "cornerRadius": 6 },
   "largeRules": { "scale": 1.3, "lastBaseline": 340 },
   "compact": {

@@ -51,28 +51,19 @@ internal sealed record InputSettings(
 /// <param name="Panel">The box the question is in.</param>
 /// <param name="Message">The question's words.</param>
 /// <param name="Button">The two answer buttons.</param>
-/// <param name="Dialogs">The questions, by the name the game asks for: <c>forfeit</c> and <c>exit</c>.</param>
+/// <param name="Dialogs">The questions, by the name Game/Flow.json gives a screen.</param>
 internal sealed record DialogSettings(
     string Font, int DesignWidth, int DesignHeight, Color DimColor, float DimOpacityFraction,
     DialogPanel Panel, DialogMessage Message, DialogButton Button, Dictionary<string, DialogText> Dialogs)
 {
-    /// <summary>The questions the game asks by name.</summary>
-    public static readonly string[] AskedFor = ["forfeit", "exit"];
-
-    /// <summary>Checks that the design size is above zero and that every question the game asks is written.</summary>
+    /// <summary>Checks that the design size is above zero.</summary>
     /// <param name="file">The file named in the error.</param>
     /// <returns>These settings.</returns>
-    /// <exception cref="InvalidDataException">The design size is zero or less, or a question is missing.</exception>
-    public DialogSettings Validate(string file)
-    {
-        if (DesignWidth <= 0 || DesignHeight <= 0)
-            throw new InvalidDataException($"{file}: \"designWidth\" and \"designHeight\" must be above 0.");
-
-        string? missing = AskedFor.FirstOrDefault(name => !Dialogs.ContainsKey(name));
-        return missing is null
+    /// <exception cref="InvalidDataException">The design size is zero or less.</exception>
+    public DialogSettings Validate(string file) =>
+        DesignWidth > 0 && DesignHeight > 0
             ? this
-            : throw new InvalidDataException($"{file}: \"dialogs\" has no question named \"{missing}\".");
-    }
+            : throw new InvalidDataException($"{file}: \"designWidth\" and \"designHeight\" must be above 0.");
 }
 
 /// <summary>The box a question is in, in design pixels.</summary>
@@ -110,11 +101,21 @@ internal sealed record DialogButton(
     Color ConfirmColor, Color ConfirmHoverColor, Color ConfirmTextColor,
     Color CancelColor, Color CancelHoverColor, Color CancelTextColor);
 
+/// <summary>What the game does when a question is answered yes.</summary>
+internal enum DialogAction
+{
+    /// <summary>The game ends.</summary>
+    ExitGame,
+    /// <summary>The match is given up and the title screen comes back.</summary>
+    ReturnToTitle
+}
+
 /// <summary>One question's words.</summary>
 /// <param name="Message">The question.</param>
 /// <param name="Confirm">The yes button's label.</param>
 /// <param name="Cancel">The no button's label.</param>
-internal sealed record DialogText(string Message, string Confirm, string Cancel);
+/// <param name="OnConfirm">What the game does on yes.</param>
+internal sealed record DialogText(string Message, string Confirm, string Cancel, DialogAction OnConfirm);
 
 /// <summary>The keys and gamepad buttons for one action.</summary>
 /// <param name="Keys">The keyboard keys.</param>
@@ -186,16 +187,29 @@ internal enum SceneId
 
 /// <summary>AppData/Game/Flow.json</summary>
 /// <param name="Scenes">The screens in the order they show.</param>
-internal sealed record FlowSettings(SceneId[] Scenes)
+/// <param name="Questions">
+/// For a screen, the question in Game/Dialog.json that Esc asks there (or the window's Close button, if answering yes
+/// ends the game); a screen with none ends the game at once. Optional.
+/// </param>
+internal sealed record FlowSettings(SceneId[] Scenes, Dictionary<SceneId, string>? Questions = null)
 {
     /// <summary>Checks that the screens end on the board, which nothing leads on from.</summary>
     /// <param name="file">The file named in the error.</param>
     /// <returns>These settings.</returns>
-    /// <exception cref="InvalidDataException">The board is not the last screen, or appears twice.</exception>
-    public FlowSettings Validate(string file) =>
-        Scenes.Length > 0 && Array.IndexOf(Scenes, SceneId.Board) == Scenes.Length - 1
-            ? this
-            : throw new InvalidDataException($"{file}: \"scenes\" must end with Board, and list it only there.");
+    /// <exception cref="InvalidDataException">The board is not the last screen, or appears twice, or a question is for a screen not listed.</exception>
+    public FlowSettings Validate(string file)
+    {
+        if (Scenes.Length == 0 || Array.IndexOf(Scenes, SceneId.Board) != Scenes.Length - 1)
+            throw new InvalidDataException($"{file}: \"scenes\" must end with Board, and list it only there.");
+
+        foreach (SceneId scene in (IEnumerable<SceneId>?)Questions?.Keys ?? [])
+        {
+            if (!Scenes.Contains(scene))
+                throw new InvalidDataException($"{file}: \"questions\" names {scene}, which is not in \"scenes\".");
+        }
+
+        return this;
+    }
 }
 
 /// <summary>AppData/Match.json</summary>
@@ -304,6 +318,12 @@ internal sealed record BoardSettings(
             throw new InvalidDataException($"{file}: layout.handFullCount must be above 0.");
 
         Layout.HandSortButton.Validate(file);
+        string? unlabelled = Layout.HandSortButton.Order.FirstOrDefault(key => !Text.SortLabels.ContainsKey(key));
+        if (unlabelled is not null)
+            throw new InvalidDataException($"{file}: text.sortLabels has no label for the sort key \"{unlabelled}\".");
+        if (Style.PileBadges.ReservedDigits < 1)
+            throw new InvalidDataException($"{file}: style.pileBadges.reservedDigits must be at least 1.");
+
         return this;
     }
 }
@@ -597,9 +617,10 @@ internal sealed record ManaBadge(int Padding, int VerticalPadding, int CornerRad
 /// <param name="MiddleDegrees">Where the discard circle's centre is on the ring, in degrees clockwise from the bottom (90 is the left side).</param>
 /// <param name="Gap">The space in design pixels between neighbouring numbers in the band, or circles, edge to edge.</param>
 /// <param name="BoxGap">The space in design pixels, along the ring, between neighbouring boxes when each number has its own.</param>
+/// <param name="ReservedDigits">How many digits wide the counters are made, so the column does not shift as numbers change.</param>
 internal sealed record PileBadges(
     bool Combined, int VerticalPadding, int CornerRadius, int TextSize,
-    float SizeFraction, float MiddleDegrees, int Gap, int BoxGap);
+    float SizeFraction, float MiddleDegrees, int Gap, int BoxGap, int ReservedDigits);
 
 /// <summary>
 /// The circle at the bottom of a portrait that shows its life, centred on the coloured ring's middle line.
@@ -711,6 +732,8 @@ internal sealed record ResultStyle(
 /// <param name="Overlay">The shade over a finished game.</param>
 /// <param name="OverlayText">Words on the shade.</param>
 /// <param name="Shadow">Under a card being dragged.</param>
+/// <param name="Bars">The bars round the board where the window is of another shape.</param>
+/// <param name="ZoomGlow">The glow round an enlarged card.</param>
 internal sealed record BoardColors(
     Color Background,
     Color OpponentHalf,
@@ -725,7 +748,9 @@ internal sealed record BoardColors(
     Color ButtonText,
     Color Overlay,
     Color OverlayText,
-    Color Shadow);
+    Color Shadow,
+    Color Bars,
+    Color ZoomGlow);
 
 /// <summary>The colours of cards.</summary>
 /// <param name="Face">A card's face.</param>
@@ -877,6 +902,12 @@ internal sealed record BoardTiming(
 /// <param name="Defeat">The heading when the player loses.</param>
 /// <param name="OutOfLife">Why a side lost its life.</param>
 /// <param name="OutOfCards">Why a side lost by running out of cards.</param>
+/// <param name="LifeLoss">The amount shown beside a life band when life is lost; <c>{amount}</c> is how much.</param>
+/// <param name="LifeGain">The same when life is gained.</param>
+/// <param name="Ellipsis">What ends a line of words cut short.</param>
+/// <param name="FrameSubtype">A creature's type line when it has a subtype: <c>{type}</c> and <c>{subtype}</c>.</param>
+/// <param name="SubtypeUppercase">True to show the subtype in capitals.</param>
+/// <param name="SortLabels">What the sort button shows for each sort key.</param>
 internal sealed record BoardText(
     string Life,
     string ManaWell,
@@ -885,6 +916,9 @@ internal sealed record BoardText(
     string Discard,
     string Destroyed,
     string EndTurn,
+    string LifeLoss,
+    string LifeGain,
+    string Ellipsis,
     TurnPhaseName[] Phases,
     string PhaseSeparator,
     string DiscardPrompt,
@@ -907,7 +941,10 @@ internal sealed record BoardText(
     string FrameRitual,
     string FrameInterrupt,
     string FrameCharm,
-    string FrameRelic);
+    string FrameRelic,
+    string FrameSubtype,
+    bool SubtypeUppercase,
+    Dictionary<string, string> SortLabels);
 
 /// <summary>A line of words on a card frame, in frame units.</summary>
 /// <param name="X">The left edge, or the middle for a number that is centred.</param>
@@ -958,6 +995,27 @@ internal sealed record RaritySettings(float OutlineWidth, float GlowRadius, Rari
 /// <param name="Glow">The colour of a glow around the icon; none if it has no glow.</param>
 internal sealed record RarityStyle(string Name, Color Color, Color? Outline = null, float Gradient = 0, Color? Glow = null);
 
+/// <summary>AppData/Card/Library.json: where the cards of the game are kept.</summary>
+/// <param name="SetFolder">The folder of the sets, each in a folder of its own with its art: <c>Set/&lt;Name&gt;/&lt;Name&gt;.json</c>.</param>
+/// <param name="OwnerFolders">
+/// The folders of those that own their own cards, each in a folder of its own: <c>Mob/&lt;Name&gt;/&lt;Name&gt;.json</c>,
+/// with a "cards" list.
+/// </param>
+/// <param name="ArtExtension">The file type of a card's art, with its dot, such as <c>.png</c>.</param>
+internal sealed record LibrarySettings(string SetFolder, string[] OwnerFolders, string ArtExtension)
+{
+    /// <summary>Checks that the folders are named and the extension starts with a dot.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">A folder is not named, or the extension has no dot.</exception>
+    public LibrarySettings Validate(string file) =>
+        !string.IsNullOrWhiteSpace(SetFolder) && OwnerFolders.All(folder => !string.IsNullOrWhiteSpace(folder))
+        && ArtExtension.Length > 1 && ArtExtension[0] == '.'
+            ? this
+            : throw new InvalidDataException(
+                $"{file}: \"setFolder\" and each of \"ownerFolders\" must be named, and \"artExtension\" must start with a dot.");
+}
+
 /// <summary>The coloured card frames and where words go on them. Positions are in frame units.</summary>
 /// <param name="Width">The frame image's width in frame units.</param>
 /// <param name="Height">The frame image's height in frame units.</param>
@@ -975,6 +1033,7 @@ internal sealed record RarityStyle(string Name, Color Color, Color? Outline = nu
 /// <param name="Stats">The attack and defense, centred.</param>
 /// <param name="ArtWindow">Where a card's art goes: the frame's picture window. The art fills it, cut at the sides or the top and bottom to fit.</param>
 /// <param name="Notch">The notch for a creature's numbers, which a spell's card fills in.</param>
+/// <param name="CostDisc">The disc and digit of a cost on a full card.</param>
 /// <param name="GlowColors">The colour of the glow round a card in hand that can be played, for each colour name that has a frame.</param>
 /// <param name="SetIcon">Where the card's set icon goes, at the right of the type bar.</param>
 /// <param name="LargeRules">How much bigger the rules text is on a hovered or enlarged card.</param>
@@ -999,7 +1058,14 @@ internal sealed record CardFrameSettings(
     FrameLargeRules LargeRules,
     FrameWindow ArtWindow,
     FrameNotch Notch,
+    FrameCostDisc CostDisc,
     FrameCompact Compact);
+
+/// <summary>The cost circle of a full card, whose size and place follow from the cost's own size in frame units.</summary>
+/// <param name="RadiusFraction">The radius of the dark disc shown when the card cannot be played, as a part of the cost's size.</param>
+/// <param name="RiseFraction">How far above the cost's baseline the disc's middle is, as a part of the cost's size.</param>
+/// <param name="TextDropFraction">How far below the cost's baseline the digit is centred, as a part of the cost's size.</param>
+internal sealed record FrameCostDisc(float RadiusFraction, float RiseFraction, float TextDropFraction);
 
 /// <summary>
 /// The notch in a frame's rules box that holds a creature's attack and defense, which a spell has no use for and has

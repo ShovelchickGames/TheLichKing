@@ -30,12 +30,6 @@ internal interface IScene : IDisposable
     /// </summary>
     bool ClosesOnQuit => false;
 
-    /// <summary>
-    /// The name, in Game/Dialog.json, of the question the game asks before the quit key, or the window's Close
-    /// button, leaves this scene, such as <c>exit</c>; none if the game just leaves.
-    /// </summary>
-    string? QuitConfirmation => null;
-
     /// <summary>Advances the scene.</summary>
     /// <param name="elapsed">Time since the previous update.</param>
     /// <param name="input">What the player did since the previous update.</param>

@@ -261,6 +261,7 @@ public class LichKingGame : Game
         FlowSettings flow = _data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
         _flow = new SceneFlow(GraphicsDevice, _data, flow);
         _dialog = new ConfirmDialog(GraphicsDevice, _data);
+        _dialog.Require((IEnumerable<string>?)flow.Questions?.Values ?? [], "Game/Flow.json");
         WindowLimits.HoldCloseRequests();
         _scene = _flow.Start();
         if (_scene.ResizableWindow)
@@ -300,7 +301,7 @@ public class LichKingGame : Game
                 confirmDown && !_confirmWasDown, cancelDown && !_cancelWasDown);
             if (answer == DialogAnswer.Confirmed)
             {
-                if (name == "forfeit")
+                if (question.ActionOf(name) == DialogAction.ReturnToTitle)
                     ReturnToTitle();
                 else
                     Exit();
@@ -316,8 +317,10 @@ public class LichKingGame : Game
         bool closeAsked = WindowLimits.TakeCloseRequest() && !asking;
         if ((quitPressed && !closesFirst) || closeAsked)
         {
-            // The Close button asks the exit question only where there is one for leaving the game.
-            string? asked = closeAsked ? (_scene?.QuitConfirmation == "exit" ? "exit" : null) : _scene?.QuitConfirmation;
+            // The Close button asks only a question whose yes leaves the game; any other it answers by leaving.
+            string? asked = _scene is null ? null : _flow!.QuestionFor(_scene);
+            if (closeAsked && asked is not null && _dialog!.ActionOf(asked) != DialogAction.ExitGame)
+                asked = null;
             if (asked is not null)
                 _dialog!.Open(asked);
             else

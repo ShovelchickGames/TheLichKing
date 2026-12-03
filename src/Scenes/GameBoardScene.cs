@@ -191,9 +191,6 @@ internal sealed class GameBoardScene : IScene
     public bool ClosesOnQuit => _zoom is not null;
 
     /// <inheritdoc/>
-    public string? QuitConfirmation => "forfeit";
-
-    /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
         _pointer = ToDesign(input.Pointer);
@@ -648,10 +645,11 @@ internal sealed class GameBoardScene : IScene
         int top = (int)MathF.Round(offset.Y);
         int right = left + (int)MathF.Round(_settings.DesignWidth * scale);
         int bottom = top + (int)MathF.Round(_settings.DesignHeight * scale);
-        _sprites.Draw(_pixel, new Rectangle(0, 0, left, view.Height), Color.Black);
-        _sprites.Draw(_pixel, new Rectangle(right, 0, view.Width - right, view.Height), Color.Black);
-        _sprites.Draw(_pixel, new Rectangle(left, 0, right - left, top), Color.Black);
-        _sprites.Draw(_pixel, new Rectangle(left, bottom, right - left, view.Height - bottom), Color.Black);
+        Color bars = _settings.Colors.Bars;
+        _sprites.Draw(_pixel, new Rectangle(0, 0, left, view.Height), bars);
+        _sprites.Draw(_pixel, new Rectangle(right, 0, view.Width - right, view.Height), bars);
+        _sprites.Draw(_pixel, new Rectangle(left, 0, right - left, top), bars);
+        _sprites.Draw(_pixel, new Rectangle(left, bottom, right - left, view.Height - bottom), bars);
     }
 
     /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
@@ -694,7 +692,7 @@ internal sealed class GameBoardScene : IScene
             (float ring, float outer) = RingRadii(portrait);
             // The band's outer edge, from the picture's edge, or the circles' far side.
             // The band's width is reserved for two-digit numbers so the column does not shift as they change.
-            float counters = piles.Combined ? ring - Style.PortraitRing.Width / 2f + PileThickness(["00"]) : ring + pile;
+            float counters = piles.Combined ? ring - Style.PortraitRing.Width / 2f + PileThickness([new string('0', Style.PileBadges.ReservedDigits)]) : ring + pile;
             reach = Math.Max(reach, Math.Max(outer, counters));
         }
 
@@ -848,7 +846,7 @@ internal sealed class GameBoardScene : IScene
         // The amount gained or lost, outside the band at its right.
         if (shown is { } now)
         {
-            string amount = now.Change < 0 ? $"-{-now.Change}" : $"+{now.Change}";
+            string amount = Template.Fill(now.Change < 0 ? text.LifeLoss : text.LifeGain, ("amount", Math.Abs(now.Change)));
             float amountWidth = _manaFont.Width(amount, change.TextSize);
             _manaFont.DrawMiddle(_sprites, amount,
                 frame.Center.ToVector2() + new Vector2(lifeWidth / 2 + change.Gap + amountWidth / 2, lifeMidline),
@@ -1202,7 +1200,7 @@ internal sealed class GameBoardScene : IScene
         _sprites.Draw(_pixel, new Rectangle(0, 0, view.Width, view.Height),
             _settings.Colors.Shadow * Layout.ZoomDimFraction);
         Rectangle bounds = ZoomBounds();
-        Glow(bounds, Style.Corners.Card, Color.White);
+        Glow(bounds, Style.Corners.Card, _settings.Colors.ZoomGlow);
         _cards.Draw(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face, look: CardLook.Large);
     }
 
@@ -1339,7 +1337,7 @@ internal sealed class GameBoardScene : IScene
     private Rectangle SortBox()
     {
         HandSortButtonBox box = Layout.HandSortButton;
-        float widest = box.Order.Max(name => _font.Width(name.ToUpperInvariant(), box.TextSize));
+        float widest = box.Order.Max(name => _font.Width(_settings.Text.SortLabels[name], box.TextSize));
         // Where the arrow would end, just left of where the hand starts, with the widest name before it.
         int right = SlotBounds(Side.Player, 0).Left - box.OffsetX;
         int left = right - box.Height - box.Gap - ((int)MathF.Ceiling(widest) + 2 * box.Padding);
@@ -1369,7 +1367,7 @@ internal sealed class GameBoardScene : IScene
 
         int first = (step % keys.Length + keys.Length) % keys.Length;
         _sortKey = keys[first];
-        _sortLabel = keys[first].ToUpperInvariant();
+        _sortLabel = _settings.Text.SortLabels[keys[first]];
         _sortStep = (first + 1) % keys.Length;
         // Cards the key does not tell apart are put in order by name, then by the remaining keys.
         _match[Side.Player].SortHand(HandSort.Order(HandSort.Priority(keys, first), _sortDescending, _rarities));

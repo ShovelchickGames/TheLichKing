@@ -42,11 +42,9 @@ public class ReviewFixTests
         Assert.Contains("Game.json", Assert.Throws<InvalidDataException>(
             () => (game with { WindowHeight = 0 }).Validate("Game.json")).Message);
 
-        DialogSettings dialog = data.Load<DialogSettings>("Game/Dialog.json");
-        Dictionary<string, DialogText> withoutExit = new(dialog.Dialogs);
-        withoutExit.Remove("exit");
-        Assert.Contains("\"exit\"", Assert.Throws<InvalidDataException>(
-            () => (dialog with { Dialogs = withoutExit }).Validate("Dialog.json")).Message);
+        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
+        Assert.Contains("Game/Flow.json", Assert.Throws<InvalidDataException>(() =>
+            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.DungineIntro] = "exit" } }).Validate("Game/Flow.json")).Message);
 
         BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
         BoardSettings Sorted(string[] order) => board with
@@ -56,6 +54,10 @@ public class ReviewFixTests
         Assert.Throws<InvalidDataException>(() => Sorted([]).Validate("GameBoard.json"));
         Assert.Contains("Colour", Assert.Throws<InvalidDataException>(
             () => Sorted(["Name", "Colour"]).Validate("GameBoard.json")).Message);
+        Assert.Contains("\"Color\"", Assert.Throws<InvalidDataException>(() => (board with
+        {
+            Text = board.Text with { SortLabels = board.Text.SortLabels.Where(pair => pair.Key != "Color").ToDictionary() }
+        }).Validate("GameBoard.json")).Message);
         Assert.Throws<InvalidDataException>(() => (board with
         {
             Style = board.Style with { Sleep = board.Style.Sleep with { CycleSeconds = 0 } }

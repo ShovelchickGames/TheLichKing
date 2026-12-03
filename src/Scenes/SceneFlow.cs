@@ -15,8 +15,24 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
     /// <summary>Makes the title screen again, with the screens after it, as when a match is given up.</summary>
     public IScene ReturnToTitle() => Create(Math.Max(0, Array.IndexOf(flow.Scenes, SceneId.Title)));
 
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IScene, string> _questions = [];
+
+    /// <summary>Finds the question Esc asks on a screen this flow made.</summary>
+    /// <param name="scene">The screen.</param>
+    /// <returns>The question's name in Game/Dialog.json, or <see langword="null"/> if Esc ends the game at once.</returns>
+    public string? QuestionFor(IScene scene) => _questions.TryGetValue(scene, out string? question) ? question : null;
+
     // Each screen is made only when the one before it finishes.
     private IScene Create(int index)
+    {
+        IScene scene = Make(index);
+        // A screen that stood aside for the next one (an intro with no files) keeps the next one's question.
+        if (flow.Questions?.GetValueOrDefault(flow.Scenes[index]) is { } question && !_questions.TryGetValue(scene, out _))
+            _questions.Add(scene, question);
+        return scene;
+    }
+
+    private IScene Make(int index)
     {
         IScene Next() => Create(index + 1);
         return flow.Scenes[index] switch

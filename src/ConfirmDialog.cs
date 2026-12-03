@@ -53,6 +53,22 @@ internal sealed class ConfirmDialog : IDisposable
     /// <summary>The name of the question on the screen, if there is one.</summary>
     public string? Name => _open;
 
+    /// <summary>Checks that every question a file asks for is written in Game/Dialog.json.</summary>
+    /// <param name="names">The questions' names.</param>
+    /// <param name="file">The file that asks for them, named in the error.</param>
+    /// <exception cref="InvalidDataException">A question is not written.</exception>
+    public void Require(IEnumerable<string> names, string file)
+    {
+        string? missing = names.FirstOrDefault(name => !_settings.Dialogs.ContainsKey(name));
+        if (missing is not null)
+            throw new InvalidDataException($"{file} asks the question \"{missing}\", which Game/Dialog.json does not have.");
+    }
+
+    /// <summary>Says what the game does when a question is answered yes.</summary>
+    /// <param name="name">The question's name in Game/Dialog.json.</param>
+    /// <returns>The action.</returns>
+    public DialogAction ActionOf(string name) => _settings.Dialogs[name].OnConfirm;
+
     /// <summary>Puts a question on the screen.</summary>
     /// <param name="name">The question's name in Game/Dialog.json, such as <c>exit</c>.</param>
     /// <exception cref="InvalidDataException">The file has no question of that name.</exception>

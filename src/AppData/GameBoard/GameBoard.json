@@ -32,7 +32,9 @@
     "buttonText": "#1E3136",
     "overlay": "#000000",
     "overlayText": "#FFFFFF",
-    "shadow": "#000000"
+    "shadow": "#000000",
+    "bars": "#000000",
+    "zoomGlow": "#FFFFFF"
   },
   "layout": {
     "opponentFraction": 0.45,
@@ -105,7 +107,7 @@
       "textColor": "#F0EADB"
     },
     "manaBadge": { "padding": 14, "verticalPadding": 8, "cornerRadius": 4, "textSize": 24 },
-    "pileBadges": { "combined": true, "verticalPadding": 8, "cornerRadius": 4, "textSize": 18, "sizeFraction": 0.5625, "middleDegrees": 90, "gap": 9, "boxGap": 5 },
+    "pileBadges": { "combined": true, "verticalPadding": 8, "cornerRadius": 4, "textSize": 18, "sizeFraction": 0.5625, "middleDegrees": 90, "gap": 9, "boxGap": 5, "reservedDigits": 2 },
     "slotOutline": { "width": 1, "dash": 6, "gap": 4 },
     "corners": { "card": 10, "slot": 10 },
     "card": {
@@ -187,6 +189,9 @@
     "discard": "{value}",
     "destroyed": "{value}",
     "endTurn": "END\nTURN",
+    "lifeLoss": "-{amount}",
+    "lifeGain": "+{amount}",
+    "ellipsis": "...",
     "phases": [
       { "label": "START", "during": null },
       { "label": "DRAW", "during": null },
@@ -218,6 +223,12 @@
     "frameRitual": "RITUAL",
     "frameInterrupt": "INTERRUPT",
     "frameCharm": "CHARM",
-    "frameRelic": "RELIC"
+    "frameRelic": "RELIC",
+    "frameSubtype": "{type} - {subtype}",
+    "subtypeUppercase": true,
+    "sortLabels": {
+      "Name": "NAME", "Color": "COLOR", "Cost": "COST", "Type": "TYPE",
+      "Attack": "ATTACK", "Defense": "DEFENSE", "Rarity": "RARITY"
+    }
   }
 }

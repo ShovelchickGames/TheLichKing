@@ -75,12 +75,12 @@ internal sealed class GameData(string root) : IDisposable
     }
 
     /// <summary>
-    /// Reads every set in the Set folder and the cards each mob owns as one library, so a new set or mob only
+    /// Reads every set in the set folder and the cards each mob owns as one library, so a new set or mob only
     /// needs its file.
     /// </summary>
     /// <returns>The cards of all the sets and mobs.</returns>
     /// <exception cref="InvalidDataException">
-    /// There are no cards, two cards share an id, or a card names a rarity that Card/Rarities.json does not list.
+    /// Card/Library.json is wrong, there are no cards, two cards share an id, or a card names a rarity that Card/Rarities.json does not list.
     /// </exception>
     public CardSet LoadSets()
     {
@@ -127,13 +127,14 @@ internal sealed class GameData(string root) : IDisposable
         }
 
         // A set lives in its own folder, with its art: Set/<Name>/<Name>.json.
-        string sets = Path.Combine(root, "Set");
+        LibrarySettings library = LoadLibrary();
+        string sets = Path.Combine(root, library.SetFolder);
         Dictionary<string, string> codes = [];
         foreach (string folder in Directory.Exists(sets)
             ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
         {
             string setName = Path.GetFileName(folder);
-            string file = $"Set/{setName}/{setName}.json";
+            string file = $"{library.SetFolder}/{setName}/{setName}.json";
             if (!File.Exists(Path.Combine(root, file)))
                 continue;
 
@@ -146,21 +147,29 @@ internal sealed class GameData(string root) : IDisposable
             Add(file, set.Cards);
         }
 
-        // A mob's own cards: Mob/<Name>/<Name>.json with a "cards" list.
-        string mobs = Path.Combine(root, "Mob");
-        foreach (string folder in Directory.Exists(mobs)
-            ? Directory.GetDirectories(mobs).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+        // The cards a mob owns: Mob/<Name>/<Name>.json with a "cards" list.
+        foreach (string ownerFolder in library.OwnerFolders)
         {
-            string name = Path.GetFileName(folder);
-            string file = $"Mob/{name}/{name}.json";
-            if (File.Exists(Path.Combine(root, file)) && Load<CharacterData>(file).Cards is { } owned)
-                Add(file, owned);
+            string owners = Path.Combine(root, ownerFolder);
+            foreach (string folder in Directory.Exists(owners)
+                ? Directory.GetDirectories(owners).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+            {
+                string name = Path.GetFileName(folder);
+                string file = $"{ownerFolder}/{name}/{name}.json";
+                if (File.Exists(Path.Combine(root, file)) && Load<CharacterData>(file).Cards is { } owned)
+                    Add(file, owned);
+            }
         }
 
         return cards.Count > 0
             ? new CardSet([.. cards.Values.Select(entry => entry.Card)])
-            : throw new InvalidDataException($"{root} has no cards in Set or Mob.");
+            : throw new InvalidDataException($"{root} has no cards in {string.Join(", ", [library.SetFolder, .. library.OwnerFolders])}.");
     }
+
+    /// <summary>Reads where the game's cards are kept.</summary>
+    /// <returns>The folders of the sets and of those that own cards, and the type of the cards' art.</returns>
+    /// <exception cref="InvalidDataException">Card/Library.json is missing or is not valid.</exception>
+    public LibrarySettings LoadLibrary() => Load<LibrarySettings>("Card/Library.json").Validate("Card/Library.json");
 
     /// <summary>Reads the official rarities, from the most common to the rarest, and how their set icons look.</summary>
     /// <returns>The rarities and the numbers their icons share.</returns>
@@ -196,12 +205,13 @@ internal sealed class GameData(string root) : IDisposable
     public Dictionary<string, string> LoadSetIcons()
     {
         Dictionary<string, string> icons = [];
-        string sets = Path.Combine(root, "Set");
+        LibrarySettings library = LoadLibrary();
+        string sets = Path.Combine(root, library.SetFolder);
         foreach (string folder in Directory.Exists(sets)
             ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
         {
             string setName = Path.GetFileName(folder);
-            string file = $"Set/{setName}/{setName}.json";
+            string file = $"{library.SetFolder}/{setName}/{setName}.json";
             if (!File.Exists(Path.Combine(root, file)))
                 continue;
 
@@ -209,7 +219,7 @@ internal sealed class GameData(string root) : IDisposable
             if (set.Icon is null)
                 continue;
 
-            string icon = $"Set/{setName}/{set.Icon}";
+            string icon = $"{library.SetFolder}/{setName}/{set.Icon}";
             if (!File.Exists(Path.Combine(root, icon)))
                 throw new InvalidDataException($"{file} has the icon \"{set.Icon}\", but {icon} does not exist.");
             icons[set.Code] = icon;
@@ -223,13 +233,14 @@ internal sealed class GameData(string root) : IDisposable
     public Dictionary<string, string> LoadCardArt()
     {
         Dictionary<string, string> art = [];
-        string sets = Path.Combine(root, "Set");
+        LibrarySettings library = LoadLibrary();
+        string sets = Path.Combine(root, library.SetFolder);
         foreach (string folder in Directory.Exists(sets)
             ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
         {
             string setName = Path.GetFileName(folder);
-            foreach (string image in Directory.GetFiles(folder, "*.png"))
-                art.TryAdd(Path.GetFileNameWithoutExtension(image), $"Set/{setName}/{Path.GetFileName(image)}");
+            foreach (string image in Directory.GetFiles(folder, "*" + library.ArtExtension))
+                art.TryAdd(Path.GetFileNameWithoutExtension(image), $"{library.SetFolder}/{setName}/{Path.GetFileName(image)}");
         }
 
         return art;

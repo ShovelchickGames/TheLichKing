@@ -53,24 +53,24 @@ internal sealed class CardText(Func<string, float, float> measure, BoardText _wo
         return lines;
     }
 
-    /// <summary>Cuts a line of text short with "..." if it is wider than the room.</summary>
+    /// <summary>Cuts a line of text short, ending it with the board's ellipsis, if it is wider than the room.</summary>
     /// <param name="text">The text.</param>
     /// <param name="size">The text size, in frame units.</param>
     /// <param name="room">The room, in frame units.</param>
-    /// <returns>The text, or its start and "...".</returns>
+    /// <returns>The text, or its start and the ellipsis.</returns>
     public string Ellipsize(string text, float size, float room)
     {
         if (_measure(text, size) <= room)
             return text;
 
-        while (text.Length > 0 && _measure(text + "...", size) > room)
+        while (text.Length > 0 && _measure(text + _words.Ellipsis, size) > room)
             text = text[..^1];
 
-        return text.TrimEnd() + "...";
+        return text.TrimEnd() + _words.Ellipsis;
     }
 
     /// <summary>
-    /// Keeps the first lines of rules text that fit, and ends the last with "..." if anything is left out or a line
+    /// Keeps the first lines of rules text that fit, and ends the last with the ellipsis if anything is left out or a line
     /// is too long for its room.
     /// </summary>
     /// <param name="lines">The wrapped lines.</param>
@@ -95,10 +95,10 @@ internal sealed class CardText(Func<string, float, float> measure, BoardText _wo
             if (cut || _measure(line, rules.Size) > room)
             {
                 string text = line;
-                while (text.Length > 0 && _measure(text + "...", rules.Size) > room)
+                while (text.Length > 0 && _measure(text + _words.Ellipsis, rules.Size) > room)
                     text = text[..^1];
 
-                kept[i] = text.TrimEnd() + "...";
+                kept[i] = text.TrimEnd() + _words.Ellipsis;
             }
         }
 
@@ -183,7 +183,8 @@ internal sealed class CardText(Func<string, float, float> measure, BoardText _wo
             : card.Type == CardType.Ritual ? words.FrameRitual
             : card.Type == CardType.Charm ? words.FrameCharm
             : card.Type == CardType.Relic ? words.FrameRelic
-            : card.Subtype is { } subtype ? $"{words.FrameCreature} - {subtype.ToUpperInvariant()}"
+            : card.Subtype is { } subtype ? Template.Fill(words.FrameSubtype, ("type", words.FrameCreature),
+                ("subtype", words.SubtypeUppercase ? subtype.ToUpperInvariant() : subtype))
             : words.FrameCreature;
     }
 }

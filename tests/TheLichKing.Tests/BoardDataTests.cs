@@ -67,6 +67,11 @@ public class BoardDataTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         DialogSettings dialog = data.Load<DialogSettings>("Game/Dialog.json");
+        // Every question a screen asks is written, and the board's gives the match up while the title's leaves the game.
+        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
+        Assert.All(flow.Questions!.Values, name => Assert.True(dialog.Dialogs.ContainsKey(name), name));
+        Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs[flow.Questions[SceneId.Board]].OnConfirm);
+        Assert.Equal(DialogAction.ExitGame, dialog.Dialogs[flow.Questions[SceneId.Title]].OnConfirm);
         Assert.All(new[] { "forfeit", "exit" }, name =>
         {
             DialogText words = dialog.Dialogs[name];

@@ -45,9 +45,6 @@ internal sealed class TitleScene : IScene
     }
 
     /// <inheritdoc/>
-    public string? QuitConfirmation => "exit";
-
-    /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
         _time += elapsed;

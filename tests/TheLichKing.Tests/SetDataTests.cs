@@ -13,14 +13,23 @@ namespace TheLichKing.Tests;
 /// <summary>Tests how sets, mobs and decks are read from the shipped data and from files made for the test.</summary>
 public class SetDataTests
 {
-    /// <summary>Writes a set file in its own folder, <c>Set/Name/Name.json</c>.</summary>
-    /// <param name="sets">The Set folder.</param>
+    /// <summary>
+    /// Writes a set file in its own folder, <c>Set/Name/Name.json</c>, and, if the AppData folder round it has none, the
+    /// <c>Card/Library.json</c> that says where cards are kept.
+    /// </summary>
+    /// <param name="sets">The Set folder, in an AppData folder.</param>
     /// <param name="name">The set's folder and file name.</param>
     /// <param name="json">The set file's text.</param>
     internal static void WriteSetFile(string sets, string name, string json)
     {
         Directory.CreateDirectory(Path.Combine(sets, name));
         File.WriteAllText(Path.Combine(sets, name, name + ".json"), json);
+        string library = Path.Combine(Path.GetDirectoryName(sets)!, "Card", "Library.json");
+        if (!File.Exists(library))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(library)!);
+            File.WriteAllText(library, """{ "setFolder": "Set", "ownerFolders": [ "Mob" ], "artExtension": ".png" }""");
+        }
     }
 
     /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with a set other than its reprint, Beta.</summary>
@@ -378,4 +387,46 @@ public class SetDataTests
             Assert.All(images.OfType<string>(), image => Assert.True(File.Exists(Path.Combine(root, image)), image));
         }
     }
+
+    /// <summary>The folders cards are read from, and the type of their art, come from Card/Library.json.</summary>
+    [Fact]
+    public void WhereCardsAreKeptComesFromTheLibraryFile()
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "Card"));
+            File.WriteAllText(Path.Combine(root, "Card", "Library.json"),
+                """{ "setFolder": "Decks", "ownerFolders": [ "Beasts" ], "artExtension": ".jpg" }""");
+            WriteSetFile(Path.Combine(root, "Decks"), "One",
+                """{ "name": "S", "code": "AAAA", "cards": [ { "id": "AAAA-Alpha", "name": "Alpha", "cost": 1, "defense": 1 } ] }""");
+            File.WriteAllBytes(Path.Combine(root, "Decks", "One", "AAAA-Alpha.jpg"), [0]);
+            File.WriteAllBytes(Path.Combine(root, "Decks", "One", "AAAA-Other.png"), [0]);
+            Directory.CreateDirectory(Path.Combine(root, "Beasts", "Wolf"));
+            File.WriteAllText(Path.Combine(root, "Beasts", "Wolf", "Wolf.json"),
+                """{ "name": "Wolf", "description": "x", "cards": [ { "id": "wolf", "name": "Wolf", "cost": 1, "attack": 1, "defense": 1 } ] }""");
+
+            using var data = new GameData(root);
+
+            Assert.Equal(["AAAA-Alpha", "wolf"], data.LoadSets().Cards.Select(card => card.Id).Order(StringComparer.Ordinal));
+            Assert.Equal(["AAAA-Alpha"], data.LoadCardArt().Keys);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>A library file that names no folder, or an art type with no dot, is refused with the file named.</summary>
+    [Fact]
+    public void AWrongLibraryFileIsRefused()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        LibrarySettings library = data.LoadLibrary();
+        Assert.Equal("Set", library.SetFolder);
+        Assert.Contains("Library.json", Assert.Throws<InvalidDataException>(
+            () => (library with { SetFolder = " " }).Validate("Card/Library.json")).Message);
+        Assert.Throws<InvalidDataException>(() => (library with { ArtExtension = "png" }).Validate("Card/Library.json"));
+    }
 }
+

@@ -1,3 +1,4 @@
 {
-  "scenes": [ "StudioIntro", "DungineIntro", "Title", "Board" ]
+  "scenes": [ "StudioIntro", "DungineIntro", "Title", "Board" ],
+  "questions": { "Title": "exit", "Board": "forfeit" }
 }

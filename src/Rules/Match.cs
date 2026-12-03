@@ -278,7 +278,7 @@ internal sealed class Match
         PlayerState caster = this[side];
         if (Phase == TurnPhase.Over || handIndex < 0 || handIndex >= caster.Hand.Count
             || caster.Hand[handIndex].Type != CardType.Interrupt
-            || (Rules.CastingSpendsMana && caster.Hand[handIndex].Cost > caster.Mana))
+            || caster.Hand[handIndex].Cost > (Rules.CastingSpendsMana ? caster.Mana : caster.ManaWell))
         {
             return false;
         }

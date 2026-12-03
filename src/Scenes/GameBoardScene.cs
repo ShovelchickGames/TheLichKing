@@ -87,7 +87,7 @@ internal sealed class GameBoardScene : IScene
         _device = device;
         _data = data;
         _random = random ?? Random.Shared;
-        _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
         _font = new UiFont(device, data, _settings.Font);
         _cardFont = new UiFont(device, data, _settings.CardFont);
         _manaFont = new UiFont(device, data, _settings.ManaFont);
@@ -125,6 +125,8 @@ internal sealed class GameBoardScene : IScene
         _behavior = _data.LoadBehavior(opponent);
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules), _data.LoadDeck(opponent, rules), _random);
         _sleepers.Clear();
+        _stackFrom.Clear();
+        _stackWait = TimeSpan.Zero;
         _raise.Clear();
         _lifeChanges.Clear();
         foreach (Side side in new[] { Side.Player, Side.Opponent })
@@ -403,8 +405,10 @@ internal sealed class GameBoardScene : IScene
 
         _stackWait = TimeSpan.Zero;
         StackItem item = _match.Stack[^1];
-        Point from = _stackFrom.Count > 0 ? _stackFrom[^1] : new Point(Layout.OpponentCastX, Layout.OpponentCastY);
-        if (_stackFrom.Count > 0)
+        // Only the player's interrupts are tracked; if the two lists differ, the newest one is not known to be tracked.
+        bool tracked = _stackFrom.Count == _match.Stack.Count;
+        Point from = tracked ? _stackFrom[^1] : new Point(Layout.OpponentCastX, Layout.OpponentCastY);
+        if (tracked)
             _stackFrom.RemoveAt(_stackFrom.Count - 1);
         int defense = item.Target is not null ? _match[item.TargetSide].DefenseAt(item.Slot) : 0;
         _attack = null;
@@ -1226,16 +1230,9 @@ internal sealed class GameBoardScene : IScene
         CardColors colors = _settings.Colors.Card;
         if (playable && (dragged || _hovered == index || (index < _raise.Count && _raise[index] > 0)))
         {
-            Color glow = card.Color switch
-            {
-                "Purple" => Color.MediumPurple,
-                "Red" => Color.IndianRed,
-                "White" => Color.White,
-                "Blue" => Color.CornflowerBlue,
-                "Green" => Color.LimeGreen,
-                "Colorless" => Color.Silver,
-                _ => card.IsSpell ? colors.SpellAccent : colors.CreatureAccent,
-            };
+            Color glow = card.Color is { } named && _frames.GlowColors.TryGetValue(named, out Color framed)
+                ? framed
+                : card.IsSpell ? colors.SpellAccent : colors.CreatureAccent;
             Glow(bounds, Style.Corners.Card, glow);
         }
 
@@ -1702,12 +1699,13 @@ internal sealed class GameBoardScene : IScene
     private void FillNotch(Texture2D art, Rectangle bounds, Color tint, Func<float, float> place)
     {
         float scale = bounds.Width / _frames.Width;
-        Color box = Multiply(SampleFrame(art, 100, 290), tint);
-        int left = bounds.X + (int)MathF.Round(180 * scale);
-        int top = bounds.Y + (int)MathF.Round(place(300) * scale);
-        var area = new Rectangle(left, top, bounds.X + (int)MathF.Round(238 * scale) - left,
-            bounds.Y + (int)MathF.Round(place(338) * scale) - top);
-        _rounded.Fill(_sprites, area, (int)MathF.Round(6 * scale), box);
+        FrameNotch notch = _frames.Notch;
+        Color box = Multiply(SampleFrame(art, notch.SampleX, notch.SampleY), tint);
+        int left = bounds.X + (int)MathF.Round(notch.Left * scale);
+        int top = bounds.Y + (int)MathF.Round(place(notch.Top) * scale);
+        var area = new Rectangle(left, top, bounds.X + (int)MathF.Round(notch.Right * scale) - left,
+            bounds.Y + (int)MathF.Round(place(notch.Bottom) * scale) - top);
+        _rounded.Fill(_sprites, area, (int)MathF.Round(notch.CornerRadius * scale), box);
     }
 
     /// <summary>Reads one pixel of a frame image.</summary>
@@ -1749,7 +1747,7 @@ internal sealed class GameBoardScene : IScene
         FrameCompact compact = frame.Compact;
         float scale = bounds.Width / frame.Width;
         // The header's plain colour, just left of the circle.
-        Color plain = SampleFrame(art, frame.Cost.X - 30, frame.Cost.Y);
+        Color plain = SampleFrame(art, frame.Cost.X - compact.CostCoverOffset, frame.Cost.Y);
 
         float radius = frame.Cost.Size + 2;
         int left = bounds.X + (int)MathF.Floor((frame.Cost.X - radius) * scale);
@@ -1940,9 +1938,6 @@ internal sealed class GameBoardScene : IScene
     private bool HasMoves => PlayersMove
         && Enumerable.Range(0, _match[Side.Player].Hand.Count).Any(_match.CanCast);
 
-    /// <summary>Checks whether a point is on the round End Turn button.</summary>
-    /// <param name="point">The point, in design pixels.</param>
-    /// <returns>True if the point is inside the circle.</returns>
     /// <summary>The arrow that flips the sort direction: just right of the sort name's button.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
     private Rectangle DirectionBox()
@@ -1994,20 +1989,7 @@ internal sealed class GameBoardScene : IScene
         _sortLabel = keys[first].ToUpperInvariant();
         _sortStep = (first + 1) % keys.Length;
         // Cards the key does not tell apart are put in order by name, then by the remaining keys.
-        string[] order = [keys[first], .. keys.Where((key, i) => i != first && key == "Name"),
-            .. keys.Skip(first + 1).Concat(keys.Take(first)).Where(key => key != "Name")];
-        int direction = _sortDescending ? -1 : 1;
-        _match[Side.Player].SortHand((a, b) =>
-        {
-            foreach (string key in order)
-            {
-                int result = CompareBy(key, a, b);
-                if (result != 0)
-                    return result * direction;
-            }
-
-            return 0;
-        });
+        _match[Side.Player].SortHand(HandSort.Order(HandSort.Priority(keys, first), _sortDescending, _rarities));
         _hovered = null;
         _raise.Clear();
     }
@@ -2048,29 +2030,9 @@ internal sealed class GameBoardScene : IScene
         return GameData.CreateMipped(device, width, height, pixels);
     }
 
-    /// <summary>
-    /// Compares two cards by one sort key. A card with no rarity sorts as less rare than every rarity; the rarer a
-    /// card, the later it comes.
-    /// </summary>
-    private int CompareBy(string key, CardDefinition a, CardDefinition b) => key switch
-    {
-        "Name" => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase),
-        "Color" => a.Color is null ? (b.Color is null ? 0 : 1)
-            : b.Color is null ? -1 : string.Compare(a.Color, b.Color, StringComparison.OrdinalIgnoreCase),
-        "Cost" => a.Cost.CompareTo(b.Cost),
-        "Type" => a.Type.CompareTo(b.Type),
-        "Attack" => a.Attack.CompareTo(b.Attack),
-        "Defense" => a.Defense.CompareTo(b.Defense),
-        "Rarity" => RarityRank(a).CompareTo(RarityRank(b)),
-        _ => 0
-    };
-
-    /// <summary>How rare a card is: its place in Card/Rarities.json, or -1 if it has no rarity.</summary>
-    /// <param name="card">The card.</param>
-    /// <returns>The rank, larger for a rarer card.</returns>
-    private int RarityRank(CardDefinition card) =>
-        card.Rarity is { } rarity ? Array.IndexOf(_rarities, rarity) : -1;
-
+    /// <summary>Checks whether a point is on the round End Turn button.</summary>
+    /// <param name="point">The point, in design pixels.</param>
+    /// <returns>True if the point is inside the circle.</returns>
     private bool OverEndTurn(Point point)
     {
         Rectangle box = EndTurnBox();
@@ -2284,7 +2246,7 @@ internal sealed class GameBoardScene : IScene
     {
         // A sort that tells no card from another shows nothing, so the hand keeps its full fan.
         IReadOnlyList<CardDefinition> hand = _match[Side.Player].Hand;
-        if (hand.All(card => CompareBy(_sortKey, card, hand[0]) == 0))
+        if (hand.All(card => HandSort.Compare(_sortKey, card, hand[0], _rarities) == 0))
             return width;
 
         float most = 0;

@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- The build is clean, so a new warning is a mistake to fix, not to collect. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

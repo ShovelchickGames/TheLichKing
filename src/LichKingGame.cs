@@ -35,13 +35,14 @@ public class LichKingGame : Game
     private Point _largestWindow;
     private bool _fullScreenWasDown;
     private Point _windowedSize;
+    private Exception? _resizeError;
 
     /// <summary>Reads the window and input settings.</summary>
     public LichKingGame()
     {
         // Found here rather than in the field, so that SDL is already running if an error box is needed.
         _data = new GameData(AppDataFolder.Locate());
-        _settings = _data.Load<GameSettings>("Game/Game.json");
+        _settings = _data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json");
         _input = _data.Load<InputSettings>("Game/Input.json");
         _graphics = new GraphicsDeviceManager(this)
         {
@@ -153,7 +154,7 @@ public class LichKingGame : Game
     /// <summary>
     /// Redraws the game at the window's new size while the player is still dragging its edge. The system holds
     /// the game's own loop until the drag ends, so this runs from SDL's event watch instead. The board keeps its
-    /// shape inside the window as it is drawn.
+    /// shape inside the window as it is drawn. An error is kept and thrown by the next <see cref="Update"/>.
     /// </summary>
     /// <param name="width">The window's new width in pixels.</param>
     /// <param name="height">The window's new height in pixels.</param>
@@ -169,6 +170,11 @@ public class LichKingGame : Game
             // simply the window's new size.
             GraphicsDevice.Viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, width, height);
             Tick();
+        }
+        catch (Exception error)
+        {
+            // This runs inside SDL's native event loop, which an exception must not cross; Update throws it instead.
+            _resizeError ??= error;
         }
         finally
         {
@@ -275,6 +281,9 @@ public class LichKingGame : Game
     /// <inheritdoc/>
     protected override void Update(GameTime gameTime)
     {
+        if (_resizeError is { } failed)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw();
+
         GamePadState gamePad = GamePad.GetState(PlayerIndex.One);
         KeyboardState keyboard = Keyboard.GetState();
         MouseState mouse = Mouse.GetState();

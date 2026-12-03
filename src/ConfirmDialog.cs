@@ -39,7 +39,7 @@ internal sealed class ConfirmDialog : IDisposable
     public ConfirmDialog(GraphicsDevice device, GameData data)
     {
         _device = device;
-        _settings = data.Load<DialogSettings>("Game/Dialog.json");
+        _settings = data.Load<DialogSettings>("Game/Dialog.json").Validate("Game/Dialog.json");
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);

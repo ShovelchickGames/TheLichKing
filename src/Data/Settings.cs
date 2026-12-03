@@ -20,7 +20,18 @@ namespace TheLichKing.Data;
 /// <param name="MinWindowHeight">The least height the window can be resized to.</param>
 internal sealed record GameSettings(
     string WindowTitle, int StartWindowWidth, int StartWindowHeight,
-    int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight);
+    int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight)
+{
+    /// <summary>Checks that every window size is above zero, since the window's shape is worked out from them.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">A size is zero or less.</exception>
+    public GameSettings Validate(string file) =>
+        StartWindowWidth > 0 && StartWindowHeight > 0 && WindowWidth > 0 && WindowHeight > 0
+        && MinWindowWidth > 0 && MinWindowHeight > 0
+            ? this
+            : throw new InvalidDataException($"{file}: every window width and height must be above 0.");
+}
 
 /// <summary>AppData/Game/Input.json</summary>
 /// <param name="Skip">The keys and buttons that skip the intro, which a click also does.</param>
@@ -43,7 +54,26 @@ internal sealed record InputSettings(
 /// <param name="Dialogs">The questions, by the name the game asks for: <c>forfeit</c> and <c>exit</c>.</param>
 internal sealed record DialogSettings(
     string Font, int DesignWidth, int DesignHeight, Color DimColor, float DimOpacityFraction,
-    DialogPanel Panel, DialogMessage Message, DialogButton Button, Dictionary<string, DialogText> Dialogs);
+    DialogPanel Panel, DialogMessage Message, DialogButton Button, Dictionary<string, DialogText> Dialogs)
+{
+    /// <summary>The questions the game asks by name.</summary>
+    public static readonly string[] AskedFor = ["forfeit", "exit"];
+
+    /// <summary>Checks that the design size is above zero and that every question the game asks is written.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">The design size is zero or less, or a question is missing.</exception>
+    public DialogSettings Validate(string file)
+    {
+        if (DesignWidth <= 0 || DesignHeight <= 0)
+            throw new InvalidDataException($"{file}: \"designWidth\" and \"designHeight\" must be above 0.");
+
+        string? missing = AskedFor.FirstOrDefault(name => !Dialogs.ContainsKey(name));
+        return missing is null
+            ? this
+            : throw new InvalidDataException($"{file}: \"dialogs\" has no question named \"{missing}\".");
+    }
+}
 
 /// <summary>The box a question is in, in design pixels.</summary>
 /// <param name="Width">The width.</param>
@@ -253,7 +283,30 @@ internal sealed record BoardSettings(
     BoardLayout Layout,
     BoardTiming Timing,
     BoardText Text,
-    BoardStyle Style);
+    BoardStyle Style)
+{
+    /// <summary>Checks the values the board divides by, and the sort order.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">A design size, sleep timing or sort order is out of range.</exception>
+    public BoardSettings Validate(string file)
+    {
+        SleepStyle sleep = Style.Sleep;
+        if (DesignWidth <= 0 || DesignHeight <= 0)
+            throw new InvalidDataException($"{file}: \"designWidth\" and \"designHeight\" must be above 0.");
+        if (sleep.CycleSeconds <= 0 || sleep.FadeInSeconds <= 0 || sleep.FadeOutSeconds <= 0 || sleep.PopFraction <= 0)
+        {
+            throw new InvalidDataException(
+                $"{file}: style.sleep needs a cycleSeconds, fadeInSeconds, fadeOutSeconds and popFraction above 0.");
+        }
+
+        if (Layout.HandFullCount <= 0)
+            throw new InvalidDataException($"{file}: layout.handFullCount must be above 0.");
+
+        Layout.HandSortButton.Validate(file);
+        return this;
+    }
+}
 
 /// <summary>How a dragged card floats.</summary>
 /// <param name="LiftSeconds">How long it takes to rise into the air.</param>
@@ -399,9 +452,11 @@ internal sealed record SpellEffect(
     /// <summary>Checks the values the animation could not run with.</summary>
     /// <param name="file">The effect's path, named in the error.</param>
     /// <returns>This effect.</returns>
-    /// <exception cref="InvalidDataException">A length or gap in the electric arc is out of range.</exception>
+    /// <exception cref="InvalidDataException">A time is zero or less, or a length or gap in the electric arc is out of range.</exception>
     public SpellEffect Validate(string file) =>
-        ElectricArc is not { } arc
+        FlightSeconds <= 0 || ExplosionSeconds <= 0
+            ? throw new InvalidDataException($"{file}: \"flightSeconds\" and \"explosionSeconds\" must be above 0.")
+            : ElectricArc is not { } arc
         || (arc.SegmentLength > 0 && arc.ImpactBranches >= 0
             && arc.MinBranchGap >= 1 && arc.MaxBranchGap >= arc.MinBranchGap)
             ? this
@@ -756,7 +811,24 @@ internal sealed record BoardLayout(
 /// the control then shows that key's name, in capitals.
 /// </param>
 internal sealed record HandSortButtonBox(int Height, int OffsetX, int BottomMargin, int Gap, int TextSize, int Padding,
-    int TriangleSize, string[] Order);
+    int TriangleSize, string[] Order)
+{
+    /// <summary>Checks that the order names at least one key, and only keys the hand can be sorted by.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">The order is empty or names an unknown key.</exception>
+    public HandSortButtonBox Validate(string file)
+    {
+        if (Order.Length == 0)
+            throw new InvalidDataException($"{file}: layout.handSortButton.order must name at least one key.");
+
+        string? unknown = Order.FirstOrDefault(key => !HandSort.Keys.Contains(key));
+        return unknown is null
+            ? this
+            : throw new InvalidDataException(
+                $"{file}: layout.handSortButton.order has \"{unknown}\"; the keys are {string.Join(", ", HandSort.Keys)}.");
+    }
+}
 
 /// <summary>The End Turn button: its size; it sits in the window's lower right corner, a corner margin from the edges.</summary>
 /// <param name="Width">The width.</param>
@@ -902,6 +974,8 @@ internal sealed record RarityStyle(string Name, Color Color, Color? Outline = nu
 /// <param name="Rules">The rules text.</param>
 /// <param name="Stats">The attack and defense, centred.</param>
 /// <param name="ArtWindow">Where a card's art goes: the frame's picture window. The art fills it, cut at the sides or the top and bottom to fit.</param>
+/// <param name="Notch">The notch for a creature's numbers, which a spell's card fills in.</param>
+/// <param name="GlowColors">The colour of the glow round a card in hand that can be played, for each colour name that has a frame.</param>
 /// <param name="SetIcon">Where the card's set icon goes, at the right of the type bar.</param>
 /// <param name="LargeRules">How much bigger the rules text is on a hovered or enlarged card.</param>
 /// <param name="Compact">Where the name, rules and numbers go on the simpler card of the hand view.</param>
@@ -915,6 +989,7 @@ internal sealed record CardFrameSettings(
     Color DimmedTint,
     Color BlockedCostColor,
     Dictionary<string, string> Frames,
+    Dictionary<string, Color> GlowColors,
     FrameLine Name,
     FrameLine Cost,
     FrameLine Type,
@@ -923,7 +998,22 @@ internal sealed record CardFrameSettings(
     FrameIcon SetIcon,
     FrameLargeRules LargeRules,
     FrameWindow ArtWindow,
+    FrameNotch Notch,
     FrameCompact Compact);
+
+/// <summary>
+/// The notch in a frame's rules box that holds a creature's attack and defense, which a spell has no use for and has
+/// filled in. All in frame units.
+/// </summary>
+/// <param name="SampleX">Across, where the rules box's colour is read from the frame.</param>
+/// <param name="SampleY">Down, where the rules box's colour is read from the frame.</param>
+/// <param name="Left">The notch's left edge.</param>
+/// <param name="Right">The notch's right edge.</param>
+/// <param name="Top">The notch's top edge.</param>
+/// <param name="Bottom">The notch's bottom edge.</param>
+/// <param name="CornerRadius">The radius of the filled-in corners.</param>
+internal sealed record FrameNotch(float SampleX, float SampleY, float Left, float Right, float Top, float Bottom,
+    float CornerRadius);
 
 /// <summary>The picture window of a full card's frame, where a card's art goes, in frame units.</summary>
 /// <param name="X">The left edge.</param>
@@ -971,6 +1061,7 @@ internal sealed record FrameIcon(float X, float Y, float Size);
 /// <param name="Rules">The rules text: <c>Y</c> is its first baseline on the new card, which has its own size and spacing.</param>
 /// <param name="RulesLines">The most lines of rules text; more are cut short with "...".</param>
 /// <param name="Stats">The attack and defense, centred on <c>X</c>, on a baseline <c>Y</c> on the new card, with their own size.</param>
+/// <param name="CostCoverOffset">How far left of the frame's own cost circle, in frame units, the header's plain colour is read from, to cover that circle.</param>
 internal sealed record FrameCompact(
     float[] Cuts, float TypeExtra, float RulesExtra, FrameLine Name, float NameLineHeight, int NameLines, int NameFirstLineCharacters, float CostSize, float CostRadius, float CostMargin, FrameLine Type,
-    float TypeBarTop, float TypeBarBottom, FrameRules Rules, int RulesLines, FrameLine Stats);
+    float TypeBarTop, float TypeBarBottom, FrameRules Rules, int RulesLines, FrameLine Stats, float CostCoverOffset);

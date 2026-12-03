@@ -1,5 +1,5 @@
 // 261203_code
-// 261130_documentation
+// 261203_documentation
 
 namespace TheLichKing.Rules;
 
@@ -76,13 +76,21 @@ internal sealed record OpponentBehavior(
 /// <summary>A plain computer opponent: casts cards one at a time in the order its behaviour prefers.</summary>
 internal static class SimpleOpponent
 {
-    /// <summary>Chooses the card the current side discards in the End phase: the one it would least like to cast.</summary>
+    /// <summary>
+    /// Chooses the card the current side discards in the End phase: an interrupt, which the opponent cannot cast,
+    /// or otherwise the one it would least like to cast.
+    /// </summary>
     /// <param name="match">The game being played.</param>
     /// <param name="behavior">How this opponent plays.</param>
     /// <returns>The hand position.</returns>
     public static int ChooseDiscard(Match match, OpponentBehavior behavior)
     {
         PlayerState self = match[match.Current];
+        // The opponent never casts interrupts, so they are the cards it wants least.
+        int dead = self.Hand.ToList().FindIndex(card => card.Type == CardType.Interrupt);
+        if (dead >= 0)
+            return dead;
+
         int worst = 0;
         for (int i = 1; i < self.Hand.Count; i++)
         {

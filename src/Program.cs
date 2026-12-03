@@ -1,5 +1,5 @@
 // 261203_code
-// 261130_documentation
+// 261203_documentation
 
 using TheLichKing;
 using TheLichKing.Data;
@@ -17,9 +17,10 @@ catch (Exception error)
     bool data = error is InvalidDataException or IOException or UnauthorizedAccessException;
     string message = data
         ? $"{error.Message}\n\nIf a file in AppData is at fault, fix it, or delete the AppData folder to unpack the "
-            + "original files again."
+            + "original files again." + AppDataFolder.VersionNote()
         : $"The game stopped unexpectedly.\n{error.Message}\n\nIf you have edited the files in AppData, "
-            + "check your changes, or delete the folder to get the original files back.";
+            + "check your changes, or delete the folder to get the original files back."
+            + AppDataFolder.VersionNote();
     Console.Error.WriteLine(error);
     WindowLimits.ShowError(Title(), message);
     return 1;

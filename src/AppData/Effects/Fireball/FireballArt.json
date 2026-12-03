@@ -1,0 +1,10 @@
+{
+  "folder": "Effects/Fireball",
+  "glowColor": "#FF570B",
+  "flameColor": "#FF9229",
+  "coreColor": "#FFCF66",
+  "heartColor": "#FFF4D7",
+  "emberColor": "#B82B09",
+  "smokeShadowColor": "#231F24",
+  "smokeLightColor": "#59483B"
+}

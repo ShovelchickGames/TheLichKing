@@ -1,0 +1,35 @@
+{
+  "name": "Kobolds",
+  "description": "Small reptilian creatures that move in packs.",
+  "colors": ["Red"],
+  "cards": [
+    { "id": "kobold-whelp", "name": "Kobold Whelp", "cost": 1, "attack": 1, "defense": 1, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-scrapper", "name": "Kobold Scrapper", "cost": 1, "attack": 2, "defense": 1, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-trapper", "name": "Kobold Trapper", "cost": 1, "attack": 1, "defense": 2, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-miner", "name": "Kobold Miner", "cost": 2, "attack": 2, "defense": 2, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-slinger", "name": "Kobold Slinger", "cost": 2, "attack": 3, "defense": 1, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-shieldbearer", "name": "Kobold Shieldbearer", "cost": 2, "attack": 1, "defense": 3, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-raider", "name": "Kobold Raider", "cost": 3, "attack": 3, "defense": 3, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-tunnel-guard", "name": "Kobold Tunnel Guard", "cost": 3, "attack": 2, "defense": 4, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-warchief", "name": "Kobold Warchief", "cost": 4, "attack": 4, "defense": 4, "color": "Red", "subtype": "Kobold" },
+    { "id": "kobold-horde", "name": "Kobold Horde", "cost": 5, "attack": 5, "defense": 6, "color": "Red", "subtype": "Kobold" }
+  ],
+  "deck": [
+    { "card": "kobold-whelp", "copies": 4 },
+    { "card": "kobold-scrapper", "copies": 4 },
+    { "card": "kobold-trapper", "copies": 4 },
+    { "card": "kobold-miner", "copies": 4 },
+    { "card": "kobold-slinger", "copies": 4 },
+    { "card": "kobold-shieldbearer", "copies": 4 },
+    { "card": "kobold-raider", "copies": 4 },
+    { "card": "kobold-tunnel-guard", "copies": 4 },
+    { "card": "kobold-warchief", "copies": 4 },
+    { "card": "kobold-horde", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

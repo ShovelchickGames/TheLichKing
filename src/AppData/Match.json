@@ -1,0 +1,21 @@
+{
+  "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
+  "player": {
+    "character": "Actor/Abbazagorath/Abbazagorath.json",
+    "portrait": "Actor/Abbazagorath/Abbazagorath-Portrait.png"
+  },
+  "opponents": [
+    {
+      "character": "Mob/Zombies/Zombies.json",
+      "portrait": "Mob/Zombies/Zombies-Portrait.png"
+    },
+    {
+      "character": "Mob/Rats/Rats.json",
+      "portrait": "Mob/Rats/Rats-Portrait.png"
+    },
+    {
+      "character": "Mob/Bats/Bats.json",
+      "portrait": "Mob/Bats/Bats-Portrait.png"
+    }
+  ]
+}

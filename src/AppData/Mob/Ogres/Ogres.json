@@ -1,0 +1,35 @@
+{
+  "name": "Ogres",
+  "description": "Towering brutes that lumber through dungeon halls.",
+  "colors": ["Red"],
+  "cards": [
+    { "id": "ogre-runt", "name": "Ogre Runt", "cost": 1, "attack": 2, "defense": 1, "color": "Green", "subtype": "Ogre" },
+    { "id": "swamp-ogre", "name": "Swamp Ogre", "cost": 2, "attack": 2, "defense": 3, "color": "Green", "subtype": "Ogre" },
+    { "id": "bone-gnawer", "name": "Bone Gnawer", "cost": 2, "attack": 3, "defense": 2, "color": "Purple", "subtype": "Ogre" },
+    { "id": "cave-ogre", "name": "Cave Ogre", "cost": 3, "attack": 3, "defense": 4, "color": "Green", "subtype": "Ogre" },
+    { "id": "ogre-brute", "name": "Ogre Brute", "cost": 3, "attack": 4, "defense": 2, "color": "Purple", "subtype": "Ogre" },
+    { "id": "hill-ogre", "name": "Hill Ogre", "cost": 4, "attack": 4, "defense": 5, "color": "Green", "subtype": "Ogre" },
+    { "id": "ogre-bonecrusher", "name": "Ogre Bonecrusher", "cost": 4, "attack": 5, "defense": 3, "color": "Purple", "subtype": "Ogre" },
+    { "id": "ogre-mauler", "name": "Ogre Mauler", "cost": 5, "attack": 6, "defense": 4, "color": "Purple", "subtype": "Ogre" },
+    { "id": "ogre-chieftain", "name": "Ogre Chieftain", "cost": 6, "attack": 6, "defense": 7, "color": "Green", "subtype": "Ogre" },
+    { "id": "ogre-tyrant", "name": "Ogre Tyrant", "cost": 7, "attack": 8, "defense": 6, "color": "Purple", "subtype": "Ogre" }
+  ],
+  "deck": [
+    { "card": "ogre-runt", "copies": 4 },
+    { "card": "swamp-ogre", "copies": 4 },
+    { "card": "bone-gnawer", "copies": 4 },
+    { "card": "cave-ogre", "copies": 4 },
+    { "card": "ogre-brute", "copies": 4 },
+    { "card": "hill-ogre", "copies": 4 },
+    { "card": "ogre-bonecrusher", "copies": 4 },
+    { "card": "ogre-mauler", "copies": 4 },
+    { "card": "ogre-chieftain", "copies": 4 },
+    { "card": "ogre-tyrant", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

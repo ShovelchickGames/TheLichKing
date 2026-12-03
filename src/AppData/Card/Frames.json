@@ -1,0 +1,49 @@
+{
+  "width": 250,
+  "height": 350,
+  "textColor": "#F4EFE6",
+  "damagedColor": "#FF9A5C",
+  "boostedColor": "#7FD4FF",
+  "spentTint": "#C8C8C8",
+  "dimmedTint": "#808080",
+  "blockedCostColor": "#681313",
+  "frames": {
+    "Purple": "Card/Frames/Purple.png",
+    "Red": "Card/Frames/Red.png",
+    "White": "Card/Frames/White.png",
+    "Blue": "Card/Frames/Blue.png",
+    "Green": "Card/Frames/Green.png",
+    "Colorless": "Card/Frames/Colorless.png"
+  },
+  "name": { "x": 18, "y": 36, "size": 18, "maxWidth": 168 },
+  "cost": { "x": 224, "y": 32, "size": 16 },
+  "type": { "x": 15, "y": 238, "size": 11, "maxWidth": 170 },
+  "rules": {
+    "x": 24, "y": 270, "size": 11, "lineHeight": 14, "maxWidth": 202,
+    "cutoutX": 192, "cutoutTop": 314, "cutoutGap": 6
+  },
+  "stats": { "x": 215, "y": 332, "size": 17 },
+  "artWindow": { "x": 12, "y": 53, "width": 226, "height": 167 },
+  "setIcon": { "x": 219, "y": 226, "size": 16 },
+  "compact": {
+    "cuts": [ 0, 43, 47, 52, 224, 226, 240, 262, 300, 350 ],
+    "typeExtra": 8,
+    "rulesExtra": 16,
+    "name": { "x": 18, "y": 38, "size": 36, "maxWidth": 158 },
+    "nameLineHeight": 44,
+    "nameLines": 2,
+    "nameFirstLineCharacters": 10,
+    "costSize": 40,
+    "costRadius": 27,
+    "costMargin": 5,
+    "type": { "x": 15, "y": 0, "size": 22, "maxWidth": 220 },
+    "typeBarTop": 51,
+    "typeBarBottom": 244.5,
+    "rules": {
+      "x": 24, "y": 163, "size": 30, "lineHeight": 33, "maxWidth": 202,
+      "cutoutX": 192, "cutoutTop": 314, "cutoutGap": 6
+    },
+    "rulesLines": 2,
+    "stats": { "x": 208, "y": 228, "size": 34 }
+  }
+}

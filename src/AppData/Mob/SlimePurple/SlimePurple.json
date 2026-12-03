@@ -1,0 +1,35 @@
+{
+  "name": "Purple Slime",
+  "description": "Three viscous violet slimes with rounded lobes and curling crests.",
+  "colors": ["Purple"],
+  "cards": [
+    { "id": "purple-slimeling", "name": "Purple Slimeling", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Slime" },
+    { "id": "dripping-purple-slime", "name": "Dripping Purple Slime", "cost": 1, "attack": 2, "defense": 1, "color": "Purple", "subtype": "Slime" },
+    { "id": "violet-slime", "name": "Violet Slime", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Slime" },
+    { "id": "murk-slime", "name": "Murk Slime", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Slime" },
+    { "id": "venom-slime", "name": "Venom Slime", "cost": 2, "attack": 3, "defense": 1, "color": "Purple", "subtype": "Slime" },
+    { "id": "gloom-slime", "name": "Gloom Slime", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Slime" },
+    { "id": "plague-slime", "name": "Plague Slime", "cost": 3, "attack": 3, "defense": 3, "color": "Purple", "subtype": "Slime" },
+    { "id": "mire-slime", "name": "Mire Slime", "cost": 3, "attack": 2, "defense": 4, "color": "Purple", "subtype": "Slime" },
+    { "id": "great-purple-slime", "name": "Great Purple Slime", "cost": 4, "attack": 4, "defense": 4, "color": "Purple", "subtype": "Slime" },
+    { "id": "purple-slime-king", "name": "Purple Slime King", "cost": 5, "attack": 5, "defense": 5, "color": "Purple", "subtype": "Slime" }
+  ],
+  "deck": [
+    { "card": "purple-slimeling", "copies": 4 },
+    { "card": "dripping-purple-slime", "copies": 4 },
+    { "card": "violet-slime", "copies": 4 },
+    { "card": "murk-slime", "copies": 4 },
+    { "card": "venom-slime", "copies": 4 },
+    { "card": "gloom-slime", "copies": 4 },
+    { "card": "plague-slime", "copies": 4 },
+    { "card": "mire-slime", "copies": 4 },
+    { "card": "great-purple-slime", "copies": 4 },
+    { "card": "purple-slime-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

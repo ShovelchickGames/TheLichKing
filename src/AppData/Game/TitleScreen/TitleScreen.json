@@ -1,0 +1,15 @@
+{
+  "backgroundColor": "#FFFFFF",
+  "topWordImage": "Game/TitleScreen/The.png",
+  "mainWordImage": "Game/TitleScreen/LichKing.png",
+  "appearanceSound": "Game/TitleScreen/Clunk.wav",
+  "mainWordWidthFraction": 0.9,
+  "maxHeightFraction": 0.9,
+  "wordGapFraction": 0.45,
+  "playButton": {
+    "image": "Game/TitleScreen/PlayButton.png",
+    "delaySeconds": 3,
+    "heightFraction": 0.12,
+    "maxSpaceFraction": 0.7
+  }
+}

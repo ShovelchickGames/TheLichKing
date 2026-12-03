@@ -1,0 +1,35 @@
+{
+  "name": "Rainbow Slime",
+  "description": "Three slimes whose gel bends light into shifting bands of color.",
+  "colors": ["Red"],
+  "cards": [
+    { "id": "rainbow-slimeling", "name": "Rainbow Slimeling", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Slime" },
+    { "id": "prism-slime", "name": "Prism Slime", "cost": 1, "attack": 2, "defense": 1, "color": "Red", "subtype": "Slime" },
+    { "id": "shimmer-slime", "name": "Shimmer Slime", "cost": 1, "attack": 1, "defense": 2, "color": "White", "subtype": "Slime" },
+    { "id": "spectrum-slime", "name": "Spectrum Slime", "cost": 2, "attack": 2, "defense": 2, "color": "Blue", "subtype": "Slime" },
+    { "id": "iridescent-slime", "name": "Iridescent Slime", "cost": 2, "attack": 3, "defense": 1, "color": "Green", "subtype": "Slime" },
+    { "id": "opal-slime", "name": "Opal Slime", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Slime" },
+    { "id": "kaleidoscope-slime", "name": "Kaleidoscope Slime", "cost": 3, "attack": 3, "defense": 3, "color": "Red", "subtype": "Slime" },
+    { "id": "pearl-slime", "name": "Pearl Slime", "cost": 3, "attack": 2, "defense": 4, "color": "White", "subtype": "Slime" },
+    { "id": "great-rainbow-slime", "name": "Great Rainbow Slime", "cost": 4, "attack": 4, "defense": 4, "color": "Blue", "subtype": "Slime" },
+    { "id": "rainbow-slime-king", "name": "Rainbow Slime King", "cost": 5, "attack": 5, "defense": 5, "color": "Green", "subtype": "Slime" }
+  ],
+  "deck": [
+    { "card": "rainbow-slimeling", "copies": 4 },
+    { "card": "prism-slime", "copies": 4 },
+    { "card": "shimmer-slime", "copies": 4 },
+    { "card": "spectrum-slime", "copies": 4 },
+    { "card": "iridescent-slime", "copies": 4 },
+    { "card": "opal-slime", "copies": 4 },
+    { "card": "kaleidoscope-slime", "copies": 4 },
+    { "card": "pearl-slime", "copies": 4 },
+    { "card": "great-rainbow-slime", "copies": 4 },
+    { "card": "rainbow-slime-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

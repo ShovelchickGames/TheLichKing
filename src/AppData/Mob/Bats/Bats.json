@@ -1,0 +1,35 @@
+{
+  "name": "Bats",
+  "description": "A flurry of cave bats that swoops at intruders.",
+  "colors": ["Purple"],
+  "cards": [
+    { "id": "cave-bat", "name": "Cave Bat", "cost": 1, "attack": 2, "defense": 1, "color": "Purple", "subtype": "Bat" },
+    { "id": "pipistrelle", "name": "Pipistrelle", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Bat" },
+    { "id": "roosting-bat", "name": "Roosting Bat", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Bat" },
+    { "id": "swooping-bat", "name": "Swooping Bat", "cost": 2, "attack": 3, "defense": 1, "color": "Purple", "subtype": "Bat" },
+    { "id": "fruit-bat", "name": "Fruit Bat", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Bat" },
+    { "id": "belfry-bat", "name": "Belfry Bat", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Bat" },
+    { "id": "vampire-bat", "name": "Vampire Bat", "cost": 3, "attack": 3, "defense": 2, "color": "Purple", "subtype": "Bat" },
+    { "id": "shrieking-bat", "name": "Shrieking Bat", "cost": 3, "attack": 2, "defense": 3, "color": "Purple", "subtype": "Bat" },
+    { "id": "dire-bat", "name": "Dire Bat", "cost": 4, "attack": 4, "defense": 3, "color": "Purple", "subtype": "Bat" },
+    { "id": "bat-swarm", "name": "Bat Swarm", "cost": 5, "attack": 5, "defense": 4, "color": "Purple", "subtype": "Bat" }
+  ],
+  "deck": [
+    { "card": "cave-bat", "copies": 4 },
+    { "card": "pipistrelle", "copies": 4 },
+    { "card": "roosting-bat", "copies": 4 },
+    { "card": "swooping-bat", "copies": 4 },
+    { "card": "fruit-bat", "copies": 4 },
+    { "card": "belfry-bat", "copies": 4 },
+    { "card": "vampire-bat", "copies": 4 },
+    { "card": "shrieking-bat", "copies": 4 },
+    { "card": "dire-bat", "copies": 4 },
+    { "card": "bat-swarm", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

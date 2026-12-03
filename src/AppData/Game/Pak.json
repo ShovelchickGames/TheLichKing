@@ -1,0 +1,11 @@
+{
+  "exclude": [
+    "Actor/*/*-FrontView.png",
+    "Actor/*/*-SideView.png",
+    "Mob/*/*-FrontView.png"
+  ],
+  "resize": [
+    { "files": "Actor/*/*-Portrait.png", "maxPixels": 512 },
+    { "files": "Mob/*/*-Portrait.png", "maxPixels": 512 }
+  ]
+}

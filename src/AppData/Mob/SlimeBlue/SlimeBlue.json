@@ -1,0 +1,35 @@
+{
+  "name": "Blue Slime",
+  "description": "Three slimes with cool blue gel and smooth, watery folds.",
+  "colors": ["Blue"],
+  "cards": [
+    { "id": "blue-slimeling", "name": "Blue Slimeling", "cost": 1, "attack": 1, "defense": 1, "color": "Blue", "subtype": "Slime" },
+    { "id": "dripping-blue-slime", "name": "Dripping Blue Slime", "cost": 1, "attack": 2, "defense": 1, "color": "Blue", "subtype": "Slime" },
+    { "id": "puddle-slime", "name": "Puddle Slime", "cost": 1, "attack": 1, "defense": 2, "color": "Blue", "subtype": "Slime" },
+    { "id": "tide-slime", "name": "Tide Slime", "cost": 2, "attack": 2, "defense": 2, "color": "Blue", "subtype": "Slime" },
+    { "id": "splashing-slime", "name": "Splashing Slime", "cost": 2, "attack": 3, "defense": 1, "color": "Blue", "subtype": "Slime" },
+    { "id": "brine-slime", "name": "Brine Slime", "cost": 2, "attack": 1, "defense": 3, "color": "Blue", "subtype": "Slime" },
+    { "id": "deep-slime", "name": "Deep Slime", "cost": 3, "attack": 3, "defense": 3, "color": "Blue", "subtype": "Slime" },
+    { "id": "glacial-slime", "name": "Glacial Slime", "cost": 3, "attack": 2, "defense": 4, "color": "Blue", "subtype": "Slime" },
+    { "id": "great-blue-slime", "name": "Great Blue Slime", "cost": 4, "attack": 4, "defense": 4, "color": "Blue", "subtype": "Slime" },
+    { "id": "blue-slime-king", "name": "Blue Slime King", "cost": 5, "attack": 5, "defense": 5, "color": "Blue", "subtype": "Slime" }
+  ],
+  "deck": [
+    { "card": "blue-slimeling", "copies": 4 },
+    { "card": "dripping-blue-slime", "copies": 4 },
+    { "card": "puddle-slime", "copies": 4 },
+    { "card": "tide-slime", "copies": 4 },
+    { "card": "splashing-slime", "copies": 4 },
+    { "card": "brine-slime", "copies": 4 },
+    { "card": "deep-slime", "copies": 4 },
+    { "card": "glacial-slime", "copies": 4 },
+    { "card": "great-blue-slime", "copies": 4 },
+    { "card": "blue-slime-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

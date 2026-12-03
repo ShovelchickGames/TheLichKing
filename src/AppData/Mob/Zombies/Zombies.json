@@ -1,0 +1,35 @@
+{
+  "name": "Zombies",
+  "description": "A walking corpse in tattered clothes.",
+  "colors": ["Purple", "Red", "Green", "Blue", "White"],
+  "cards": [
+    { "id": "crawling-zombie", "name": "Crawling Zombie", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Zombie" },
+    { "id": "zombie", "name": "Zombie", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Zombie" },
+    { "id": "shambling-zombie", "name": "Shambling Zombie", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Zombie" },
+    { "id": "rotting-zombie", "name": "Rotting Zombie", "cost": 2, "attack": 3, "defense": 1, "color": "Purple", "subtype": "Zombie" },
+    { "id": "zombie-guard", "name": "Zombie Guard", "cost": 3, "attack": 2, "defense": 3, "color": "Purple", "subtype": "Zombie" },
+    { "id": "zombie-soldier", "name": "Zombie Soldier", "cost": 3, "attack": 4, "defense": 1, "color": "Purple", "subtype": "Zombie" },
+    { "id": "grave-zombie", "name": "Grave Zombie", "cost": 3, "attack": 1, "defense": 4, "color": "Purple", "subtype": "Zombie" },
+    { "id": "armored-zombie", "name": "Armored Zombie", "cost": 4, "attack": 3, "defense": 4, "color": "Purple", "subtype": "Zombie" },
+    { "id": "zombie-brute", "name": "Zombie Brute", "cost": 5, "attack": 4, "defense": 5, "color": "Purple", "subtype": "Zombie" },
+    { "id": "zombie-colossus", "name": "Zombie Colossus", "cost": 6, "attack": 6, "defense": 4, "color": "Purple", "subtype": "Zombie" }
+  ],
+  "deck": [
+    { "card": "crawling-zombie", "copies": 4 },
+    { "card": "zombie", "copies": 4 },
+    { "card": "shambling-zombie", "copies": 4 },
+    { "card": "rotting-zombie", "copies": 4 },
+    { "card": "zombie-guard", "copies": 4 },
+    { "card": "zombie-soldier", "copies": 4 },
+    { "card": "grave-zombie", "copies": 4 },
+    { "card": "armored-zombie", "copies": 4 },
+    { "card": "zombie-brute", "copies": 4 },
+    { "card": "zombie-colossus", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

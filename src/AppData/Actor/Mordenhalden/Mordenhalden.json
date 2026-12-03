@@ -1,0 +1,26 @@
+{
+  "name": "Mordenhalden",
+  "colors": ["Blue"],
+  "title": "",
+  "description": "An old wizard who defends the Necroforest and still believes his former apprentice can be saved.",
+  "biography": "Mordenhalden taught Shagobeth before the Lich Queen drew his apprentice into her service. He saw what Shagobeth became and knows the danger he now poses to the Necroforest.\n\nEven after the betrayal, Mordenhalden believes there is still some good left in Shagobeth. He stands against his former apprentice without giving up hope that he can bring him back.",
+  "deck": [
+    { "card": "RGUE-Mist_Wisp", "copies": 3 },
+    { "card": "RGUE-Tide_Scout", "copies": 3 },
+    { "card": "RGUE-Glass_Fox", "copies": 3 },
+    { "card": "RGUE-Drift_Sprite", "copies": 3 },
+    { "card": "RGUE-Storm_Adept", "copies": 3 },
+    { "card": "RGUE-Wave_Weaver", "copies": 3 },
+    { "card": "RGUE-Cloud_Raven", "copies": 3 },
+    { "card": "RGUE-Tempest_Duelist", "copies": 2 },
+    { "card": "RGUE-Rift_Sorcerer", "copies": 2 },
+    { "card": "RGUE-Tide_Magus", "copies": 2 },
+    { "card": "RGUE-Stormcaller", "copies": 2 },
+    { "card": "RGUE-Arch_Illusionist", "copies": 2 },
+    { "card": "RGUE-Abyssal_Kraken", "copies": 1 },
+    { "card": "RGUE-Static_Spark", "copies": 2 },
+    { "card": "RGUE-Quiet_Reflection", "copies": 2 },
+    { "card": "RGUE-Study_the_Tides", "copies": 2 },
+    { "card": "RGUE-Frost_Needle", "copies": 2 }
+  ]
+}

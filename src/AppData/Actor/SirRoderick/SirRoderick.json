@@ -1,0 +1,26 @@
+{
+  "name": "Sir Roderick",
+  "colors": ["White"],
+  "title": "The Fearless",
+  "description": "Known as the Fearless, Sir Roderick stands between the Kingdom of Cravenwest and the ancient dragon Abbazagorath.",
+  "biography": "Roderick was born a peasant and served as a squire in his youth. He earned his knighthood through years of service and became so close to King Earle Cravenwest that the king regards him almost as a son.\n\nFrom the summit of Mount Abbazagorath, an ancient dragon threatens the kingdom. Roderick is prepared to stand between the dragon and the people of Cravenwest.",
+  "deck": [
+    { "card": "RGUE-Candle_Acolyte", "copies": 3 },
+    { "card": "RGUE-Shield_Maiden", "copies": 3 },
+    { "card": "RGUE-Temple_Guard", "copies": 3 },
+    { "card": "RGUE-Hearth_Warden", "copies": 3 },
+    { "card": "RGUE-Lantern_Knight", "copies": 3 },
+    { "card": "RGUE-Sunlit_Paladin", "copies": 3 },
+    { "card": "RGUE-Cloister_Sentinel", "copies": 3 },
+    { "card": "RGUE-Radiant_Templar", "copies": 2 },
+    { "card": "RGUE-Bulwark_Captain", "copies": 2 },
+    { "card": "RGUE-Dawn_Champion", "copies": 2 },
+    { "card": "RGUE-Cathedral_Warden", "copies": 2 },
+    { "card": "RGUE-High_Paladin", "copies": 2 },
+    { "card": "RGUE-Archangel_Vanguard", "copies": 1 },
+    { "card": "RGUE-Hold_the_Line", "copies": 2 },
+    { "card": "RGUE-Healing_Light", "copies": 2 },
+    { "card": "RGUE-Raise_Shields", "copies": 2 },
+    { "card": "RGUE-Sanctified_Armor", "copies": 2 }
+  ]
+}

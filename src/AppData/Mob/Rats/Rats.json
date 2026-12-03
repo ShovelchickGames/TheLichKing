@@ -1,0 +1,35 @@
+{
+  "name": "Rats",
+  "description": "Just your standard vermin.",
+  "colors": ["Purple", "Red"],
+  "cards": [
+    { "id": "rat", "name": "Rat", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Rat" },
+    { "id": "gutter-rat", "name": "Gutter Rat", "cost": 1, "attack": 2, "defense": 1, "color": "Purple", "subtype": "Rat" },
+    { "id": "sewer-rat", "name": "Sewer Rat", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Rat" },
+    { "id": "brown-rat", "name": "Brown Rat", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Rat" },
+    { "id": "biting-rat", "name": "Biting Rat", "cost": 2, "attack": 3, "defense": 1, "color": "Purple", "subtype": "Rat" },
+    { "id": "cellar-rat", "name": "Cellar Rat", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Rat" },
+    { "id": "plague-rat", "name": "Plague Rat", "cost": 3, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Rat" },
+    { "id": "bloated-rat", "name": "Bloated Rat", "cost": 3, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Rat" },
+    { "id": "dire-rat", "name": "Dire Rat", "cost": 4, "attack": 3, "defense": 2, "color": "Purple", "subtype": "Rat" },
+    { "id": "rat-king", "name": "Rat King", "cost": 5, "attack": 4, "defense": 4, "color": "Purple", "subtype": "Rat" }
+  ],
+  "deck": [
+    { "card": "rat", "copies": 4 },
+    { "card": "gutter-rat", "copies": 4 },
+    { "card": "sewer-rat", "copies": 4 },
+    { "card": "brown-rat", "copies": 4 },
+    { "card": "biting-rat", "copies": 4 },
+    { "card": "cellar-rat", "copies": 4 },
+    { "card": "plague-rat", "copies": 4 },
+    { "card": "bloated-rat", "copies": 4 },
+    { "card": "dire-rat", "copies": 4 },
+    { "card": "rat-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

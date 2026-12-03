@@ -1,0 +1,35 @@
+{
+  "name": "Spiders",
+  "description": "A swarm of spiders with vividly patterned legs and carapaces.",
+  "colors": ["Green"],
+  "cards": [
+    { "id": "spiderling", "name": "Spiderling", "cost": 1, "attack": 1, "defense": 1, "color": "Green", "subtype": "Spider" },
+    { "id": "cellar-spider", "name": "Cellar Spider", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Spider" },
+    { "id": "web-spinner", "name": "Web Spinner", "cost": 1, "attack": 2, "defense": 1, "color": "Green", "subtype": "Spider" },
+    { "id": "venom-fang", "name": "Venom Fang", "cost": 2, "attack": 3, "defense": 1, "color": "Red", "subtype": "Spider" },
+    { "id": "trapdoor-spider", "name": "Trapdoor Spider", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Spider" },
+    { "id": "silk-weaver", "name": "Silk Weaver", "cost": 2, "attack": 1, "defense": 3, "color": "Green", "subtype": "Spider" },
+    { "id": "widow", "name": "Widow", "cost": 3, "attack": 4, "defense": 2, "color": "Red", "subtype": "Spider" },
+    { "id": "giant-spider", "name": "Giant Spider", "cost": 3, "attack": 2, "defense": 4, "color": "Green", "subtype": "Spider" },
+    { "id": "brood-mother", "name": "Brood Mother", "cost": 4, "attack": 3, "defense": 5, "color": "Purple", "subtype": "Spider" },
+    { "id": "spider-queen", "name": "Spider Queen", "cost": 5, "attack": 6, "defense": 4, "color": "Red", "subtype": "Spider" }
+  ],
+  "deck": [
+    { "card": "spiderling", "copies": 4 },
+    { "card": "cellar-spider", "copies": 4 },
+    { "card": "web-spinner", "copies": 4 },
+    { "card": "venom-fang", "copies": 4 },
+    { "card": "trapdoor-spider", "copies": 4 },
+    { "card": "silk-weaver", "copies": 4 },
+    { "card": "widow", "copies": 4 },
+    { "card": "giant-spider", "copies": 4 },
+    { "card": "brood-mother", "copies": 4 },
+    { "card": "spider-queen", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

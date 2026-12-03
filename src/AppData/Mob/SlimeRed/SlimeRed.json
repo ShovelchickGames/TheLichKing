@@ -1,0 +1,35 @@
+{
+  "name": "Red Slime",
+  "description": "Three slimes with dense scarlet gel and ridges that fold over as they move.",
+  "colors": ["Red"],
+  "cards": [
+    { "id": "red-slimeling", "name": "Red Slimeling", "cost": 1, "attack": 1, "defense": 1, "color": "Red", "subtype": "Slime" },
+    { "id": "dripping-red-slime", "name": "Dripping Red Slime", "cost": 1, "attack": 2, "defense": 1, "color": "Red", "subtype": "Slime" },
+    { "id": "crimson-slime", "name": "Crimson Slime", "cost": 1, "attack": 1, "defense": 2, "color": "Red", "subtype": "Slime" },
+    { "id": "ember-slime", "name": "Ember Slime", "cost": 2, "attack": 2, "defense": 2, "color": "Red", "subtype": "Slime" },
+    { "id": "magma-slime", "name": "Magma Slime", "cost": 2, "attack": 3, "defense": 1, "color": "Red", "subtype": "Slime" },
+    { "id": "cinder-slime", "name": "Cinder Slime", "cost": 2, "attack": 1, "defense": 3, "color": "Red", "subtype": "Slime" },
+    { "id": "lava-slime", "name": "Lava Slime", "cost": 3, "attack": 3, "defense": 3, "color": "Red", "subtype": "Slime" },
+    { "id": "scorch-slime", "name": "Scorch Slime", "cost": 3, "attack": 2, "defense": 4, "color": "Red", "subtype": "Slime" },
+    { "id": "great-red-slime", "name": "Great Red Slime", "cost": 4, "attack": 4, "defense": 4, "color": "Red", "subtype": "Slime" },
+    { "id": "red-slime-king", "name": "Red Slime King", "cost": 5, "attack": 5, "defense": 5, "color": "Red", "subtype": "Slime" }
+  ],
+  "deck": [
+    { "card": "red-slimeling", "copies": 4 },
+    { "card": "dripping-red-slime", "copies": 4 },
+    { "card": "crimson-slime", "copies": 4 },
+    { "card": "ember-slime", "copies": 4 },
+    { "card": "magma-slime", "copies": 4 },
+    { "card": "cinder-slime", "copies": 4 },
+    { "card": "lava-slime", "copies": 4 },
+    { "card": "scorch-slime", "copies": 4 },
+    { "card": "great-red-slime", "copies": 4 },
+    { "card": "red-slime-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

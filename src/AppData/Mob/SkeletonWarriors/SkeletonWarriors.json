@@ -1,0 +1,35 @@
+{
+  "name": "Skeleton Warriors",
+  "description": "Undead soldiers in faded blue-and-ochre uniforms, carrying battered arms and armor.",
+  "colors": ["Purple"],
+  "cards": [
+    { "id": "bone-recruit", "name": "Bone Recruit", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Skeleton Warrior" },
+    { "id": "rusted-blade", "name": "Rusted Blade", "cost": 1, "attack": 2, "defense": 1, "color": "Red", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-spearman", "name": "Skeleton Spearman", "cost": 2, "attack": 3, "defense": 1, "color": "Red", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-shieldman", "name": "Skeleton Shieldman", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-swordsman", "name": "Skeleton Swordsman", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-berserker", "name": "Skeleton Berserker", "cost": 3, "attack": 4, "defense": 2, "color": "Red", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-legionnaire", "name": "Skeleton Legionnaire", "cost": 3, "attack": 2, "defense": 4, "color": "Purple", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-knight", "name": "Skeleton Knight", "cost": 4, "attack": 4, "defense": 4, "color": "Purple", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-champion", "name": "Skeleton Champion", "cost": 4, "attack": 5, "defense": 3, "color": "Red", "subtype": "Skeleton Warrior" },
+    { "id": "skeleton-warlord", "name": "Skeleton Warlord", "cost": 5, "attack": 5, "defense": 5, "color": "Red", "subtype": "Skeleton Warrior" }
+  ],
+  "deck": [
+    { "card": "bone-recruit", "copies": 4 },
+    { "card": "rusted-blade", "copies": 4 },
+    { "card": "skeleton-spearman", "copies": 4 },
+    { "card": "skeleton-shieldman", "copies": 4 },
+    { "card": "skeleton-swordsman", "copies": 4 },
+    { "card": "skeleton-berserker", "copies": 4 },
+    { "card": "skeleton-legionnaire", "copies": 4 },
+    { "card": "skeleton-knight", "copies": 4 },
+    { "card": "skeleton-champion", "copies": 4 },
+    { "card": "skeleton-warlord", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

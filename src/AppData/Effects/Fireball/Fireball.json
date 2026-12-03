@@ -1,0 +1,17 @@
+{
+  "flightSeconds": 0.6,
+  "arcHeight": 90,
+  "startSpeedFraction": 0.4,
+  "projectile": { "image": "Effects/Fireball/Ball.png", "startSize": 96, "endSize": 148, "turnDegreesPerSecond": 0, "alignToFlight": true },
+  "trail": { "image": "Effects/Fireball/Smoke.png", "count": 15, "spacingSeconds": 0.019, "size": 66,
+    "swayPixels": 12, "swayStepRadians": 2.4, "risePixels": 18, "startSizeFraction": 0.55, "turnStepDegrees": 137.5 },
+  "explosionSeconds": 0.6,
+  "bursts": [
+    { "image": "Effects/Fireball/Smoke.png", "startSize": 86, "endSize": 207, "delaySeconds": 0.065, "turnDegrees": -20, "growthPower": 3 },
+    { "image": "Effects/Fireball/Burst.png", "startSize": 87, "endSize": 231, "delaySeconds": 0, "turnDegrees": 19, "growthPower": 3, "durationSeconds": 0.35 },
+    { "image": "Effects/Fireball/Flash.png", "startSize": 105, "endSize": 192, "delaySeconds": 0, "turnDegrees": 0, "growthPower": 3, "durationSeconds": 0.13 }
+  ],
+  "sparks": { "image": "Effects/Fireball/Ember.png", "count": 26, "distance": 160, "size": 19,
+    "minReachFraction": 0.35, "fallPixels": 40, "fadeStagger": 0.1,
+    "minSizeFraction": 0.6, "sizeStepFraction": 0.16, "shrinkFraction": 0.55 }
+}

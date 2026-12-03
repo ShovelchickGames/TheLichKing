@@ -1,0 +1,35 @@
+{
+  "name": "Green Slime",
+  "description": "Three slimes with springy green gel that slumps into broad, uneven shapes.",
+  "colors": ["Green"],
+  "cards": [
+    { "id": "green-slimeling", "name": "Green Slimeling", "cost": 1, "attack": 1, "defense": 1, "color": "Green", "subtype": "Slime" },
+    { "id": "oozing-green-slime", "name": "Oozing Green Slime", "cost": 1, "attack": 2, "defense": 1, "color": "Green", "subtype": "Slime" },
+    { "id": "moss-slime", "name": "Moss Slime", "cost": 1, "attack": 1, "defense": 2, "color": "Green", "subtype": "Slime" },
+    { "id": "bog-slime", "name": "Bog Slime", "cost": 2, "attack": 2, "defense": 2, "color": "Green", "subtype": "Slime" },
+    { "id": "acid-slime", "name": "Acid Slime", "cost": 2, "attack": 3, "defense": 1, "color": "Green", "subtype": "Slime" },
+    { "id": "fern-slime", "name": "Fern Slime", "cost": 2, "attack": 1, "defense": 3, "color": "Green", "subtype": "Slime" },
+    { "id": "swamp-slime", "name": "Swamp Slime", "cost": 3, "attack": 3, "defense": 3, "color": "Green", "subtype": "Slime" },
+    { "id": "thicket-slime", "name": "Thicket Slime", "cost": 3, "attack": 2, "defense": 4, "color": "Green", "subtype": "Slime" },
+    { "id": "great-green-slime", "name": "Great Green Slime", "cost": 4, "attack": 4, "defense": 4, "color": "Green", "subtype": "Slime" },
+    { "id": "green-slime-king", "name": "Green Slime King", "cost": 5, "attack": 5, "defense": 5, "color": "Green", "subtype": "Slime" }
+  ],
+  "deck": [
+    { "card": "green-slimeling", "copies": 4 },
+    { "card": "oozing-green-slime", "copies": 4 },
+    { "card": "moss-slime", "copies": 4 },
+    { "card": "bog-slime", "copies": 4 },
+    { "card": "acid-slime", "copies": 4 },
+    { "card": "fern-slime", "copies": 4 },
+    { "card": "swamp-slime", "copies": 4 },
+    { "card": "thicket-slime", "copies": 4 },
+    { "card": "great-green-slime", "copies": 4 },
+    { "card": "green-slime-king", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

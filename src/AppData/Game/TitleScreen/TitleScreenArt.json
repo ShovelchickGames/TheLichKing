@@ -1,0 +1,16 @@
+{
+  "font": "Arial Black",
+  "textColor": "#000000",
+  "mainWord": { "text": "LICH KING", "file": "Game/TitleScreen/LichKing.png", "imageWidth": 2304 },
+  "topWord": { "text": "THE", "file": "Game/TitleScreen/The.png", "sizeRatio": 0.3 },
+  "playButton": {
+    "text": "Play",
+    "capText": "Pl",
+    "file": "Game/TitleScreen/PlayButton.png",
+    "imageWidth": 432,
+    "imageHeight": 172,
+    "fontSize": 96,
+    "textColor": "#FFFFFF",
+    "backgroundColor": "#000000"
+  }
+}

@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RollForward>Major</RollForward>
+    <AssemblyName>TheLichKing</AssemblyName>
+    <Version>1.0.0.0</Version>
+    <RootNamespace>TheLichKing</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <!--
+    Publishing makes a self-contained executable and, beside it, AppData.pak. The .NET runtime, native
+    libraries and content are inside the executable, and are unpacked to a temporary folder when the game
+    starts. AppData is not: it is zipped into AppData.pak, which the game unpacks beside itself the first
+    time it runs (see Data/AppDataFolder.cs).
+    These settings apply to "dotnet publish" only, so builds keep AppData as editable files.
+    Pick the platform with -r win-x64, osx-arm64 or osx-x64; without it, the current one is used.
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <UseCurrentRuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">true</UseCurrentRuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
+    <PackageReference Include="StbTrueTypeSharp" Version="1.26.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <MonoGameContentReference Include="Content\Content.mgcb" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TheLichKing.Tests" />
+  </ItemGroup>
+
+  <!-- The files that define the game, copied beside a built executable. Publishing packs them instead. -->
+  <ItemGroup>
+    <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    The pack is made from a staged copy of AppData, in which tools/PakImages shrinks the images that
+    AppData/Game/Pak.json names. AppData itself keeps them at full size.
+    The Dungine video is the source of the splash's frames and sound. The game does not play it.
+  -->
+  <Target Name="PackAppData" AfterTargets="Publish">
+    <PropertyGroup>
+      <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
+    </PropertyGroup>
+    <ItemGroup>
+      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json" />
+    </ItemGroup>
+    <!-- Staged afresh, so that a file since removed from AppData does not stay in the pack. -->
+    <RemoveDir Directories="$(PakStaging)" />
+    <Copy SourceFiles="@(PakFile)" DestinationFiles="@(PakFile->'$(PakStaging)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <PropertyGroup>
+      <PakDotnet>$(DOTNET_HOST_PATH)</PakDotnet>
+      <PakDotnet Condition="'$(PakDotnet)' == ''">dotnet</PakDotnet>
+    </PropertyGroup>
+    <!-- The "." keeps a trailing slash from escaping the closing quote on Windows. -->
+    <Exec Command="&quot;$(PakDotnet)&quot; run --project &quot;$(MSBuildProjectDirectory)/../tools/PakImages/PakImages.csproj&quot; -c Release -- &quot;$(MSBuildProjectDirectory)/AppData/Game/Pak.json&quot; &quot;$(PakStaging).&quot;" />
+    <ZipDirectory SourceDirectory="$(PakStaging)" DestinationFile="$(PublishDir)AppData.pak" Overwrite="true" />
+  </Target>
+
+</Project>

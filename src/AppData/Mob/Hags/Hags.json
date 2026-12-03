@@ -1,0 +1,35 @@
+{
+  "name": "Hags",
+  "description": "A coven of watchful witches in black and crimson robes.",
+  "colors": ["Purple"],
+  "cards": [
+    { "id": "hedge-hag", "name": "Hedge Hag", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Hag" },
+    { "id": "bog-hag", "name": "Bog Hag", "cost": 1, "attack": 2, "defense": 1, "color": "Red", "subtype": "Hag" },
+    { "id": "night-hag", "name": "Night Hag", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Hag" },
+    { "id": "ember-crone", "name": "Ember Crone", "cost": 2, "attack": 3, "defense": 1, "color": "Red", "subtype": "Hag" },
+    { "id": "cauldron-witch", "name": "Cauldron Witch", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Hag" },
+    { "id": "crimson-witch", "name": "Crimson Witch", "cost": 3, "attack": 3, "defense": 2, "color": "Red", "subtype": "Hag" },
+    { "id": "hex-weaver", "name": "Hex Weaver", "cost": 3, "attack": 2, "defense": 3, "color": "Purple", "subtype": "Hag" },
+    { "id": "pyre-hag", "name": "Pyre Hag", "cost": 4, "attack": 4, "defense": 3, "color": "Red", "subtype": "Hag" },
+    { "id": "coven-matron", "name": "Coven Matron", "cost": 4, "attack": 3, "defense": 4, "color": "Purple", "subtype": "Hag" },
+    { "id": "the-black-coven", "name": "The Black Coven", "cost": 5, "attack": 5, "defense": 5, "color": "Red", "subtype": "Hag" }
+  ],
+  "deck": [
+    { "card": "hedge-hag", "copies": 4 },
+    { "card": "bog-hag", "copies": 4 },
+    { "card": "night-hag", "copies": 4 },
+    { "card": "ember-crone", "copies": 4 },
+    { "card": "cauldron-witch", "copies": 4 },
+    { "card": "crimson-witch", "copies": 4 },
+    { "card": "hex-weaver", "copies": 4 },
+    { "card": "pyre-hag", "copies": 4 },
+    { "card": "coven-matron", "copies": 4 },
+    { "card": "the-black-coven", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

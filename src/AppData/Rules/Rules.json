@@ -1,0 +1,22 @@
+{
+  "startingLife": 20,
+  "boardSlots": 5,
+  "openingHandSize": 7,
+  "maxHandSize": 7,
+  "deckSize": 40,
+  "maxCopies": 4,
+  "manaWellStart": 1,
+  "manaWellIncrease": 1,
+  "cardsDrawnPerTurn": 1,
+  "castingSpendsMana": true,
+  "firstSide": "Random",
+  "firstSideDrawsOnFirstTurn": true,
+  "newCardsCanAttack": false,
+  "damageCarriesOver": true,
+  "damageSpellsTarget": "Enemy",
+  "bonusSpellsTarget": "Own",
+  "excessDamageHitsPlayer": false,
+  "manaRefills": "TurnEnd",
+  "defenseBonusLasts": "UntilNextTurn",
+  "emptyDeckLoses": true
+}

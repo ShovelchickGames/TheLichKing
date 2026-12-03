@@ -1,0 +1,35 @@
+{
+  "name": "Skeletons",
+  "description": "Unarmored skeletons that rattle toward intruders.",
+  "colors": ["Purple"],
+  "cards": [
+    { "id": "bone-rattler", "name": "Bone Rattler", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "skeleton-scout", "name": "Skeleton Scout", "cost": 1, "attack": 2, "defense": 1, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "brittle-skeleton", "name": "Brittle Skeleton", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "skeleton", "name": "Skeleton", "cost": 2, "attack": 2, "defense": 2, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "grave-archer", "name": "Grave Archer", "cost": 2, "attack": 3, "defense": 1, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "ribcage-guard", "name": "Ribcage Guard", "cost": 2, "attack": 1, "defense": 3, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "skeleton-marauder", "name": "Skeleton Marauder", "cost": 3, "attack": 3, "defense": 3, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "crypt-sentry", "name": "Crypt Sentry", "cost": 3, "attack": 2, "defense": 4, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "bone-captain", "name": "Bone Captain", "cost": 4, "attack": 4, "defense": 4, "color": "Purple", "subtype": "Skeleton" },
+    { "id": "skeleton-horde", "name": "Skeleton Horde", "cost": 5, "attack": 5, "defense": 5, "color": "Purple", "subtype": "Skeleton" }
+  ],
+  "deck": [
+    { "card": "bone-rattler", "copies": 4 },
+    { "card": "skeleton-scout", "copies": 4 },
+    { "card": "brittle-skeleton", "copies": 4 },
+    { "card": "skeleton", "copies": 4 },
+    { "card": "grave-archer", "copies": 4 },
+    { "card": "ribcage-guard", "copies": 4 },
+    { "card": "skeleton-marauder", "copies": 4 },
+    { "card": "crypt-sentry", "copies": 4 },
+    { "card": "bone-captain", "copies": 4 },
+    { "card": "skeleton-horde", "copies": 4 }
+  ],
+  "behavior": {
+    "castPriority": [ "HighestCost", "HighestAttack", "HighestDefense" ],
+    "slotPreference": [ "Destroy", "Open", "Other" ],
+    "damageTargetPreference": [ "Destroy", "Survive" ],
+    "bonusTarget": "Leftmost"
+  }
+}

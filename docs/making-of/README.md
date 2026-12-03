@@ -39,3 +39,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 021 | 2026-12-03 | [Pinned packages and the SDK note](021-pinned-packages.md) | MonoGame is pinned, NuGet lock files are on, and the preview SDK need is written down. |
 | 022 | 2026-12-03 | [Game-specific things move into AppData](022-game-specific-things-into-data.md) | The quit questions, cost circle, bar colours, small text conventions, card folders and the game's name leave the C#. |
 | 023 | 2026-12-03 | [Removing unused code](023-removing-unused-code.md) | Unused text-on-a-curve code, dead members, unreachable guards, the splash fallback and three unused fonts go. |
+| 024 | 2026-12-03 | [Closing The Lich King](024-closing-the-lich-king.md) | The iteration is gathered in one place, the documents are brought up to the game, and version 1.0.0.0 is checked: build, tests, a Release publish and a fresh run. |
+| 025 | 2026-12-03 | [What carries forward](025-what-carries-forward.md) | What the next game takes from *The Lich King*, and what it leaves behind. |

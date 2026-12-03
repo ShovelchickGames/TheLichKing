@@ -4,9 +4,9 @@
 
   <br/>
 
-  ![Version](https://img.shields.io/badge/version-0.0-teal)&nbsp;
+  ![Version](https://img.shields.io/badge/version-1.0-teal)&nbsp;
   ![LICENSE](https://img.shields.io/badge/license-apache-blue)&nbsp;
-  ![Platform](https://img.shields.io/badge/platform-windows-lightgrey)&nbsp;
+  ![Platform](https://img.shields.io/badge/platform-windows%20%7C%20macos-lightgrey)&nbsp;
 
 </div>
 

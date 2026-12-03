@@ -34,6 +34,7 @@ internal sealed class PlayerState
         CastThisTurn = new bool[rules.BoardSlots];
         Damage = new int[rules.BoardSlots];
         Bonus = new int[rules.BoardSlots];
+        Occupants = new int[rules.BoardSlots];
     }
 
     /// <summary>Life points left. A side with none has lost.</summary>
@@ -62,6 +63,12 @@ internal sealed class PlayerState
 
     /// <summary>The damage on the card in each slot.</summary>
     internal int[] Damage { get; }
+
+    /// <summary>
+    /// Which creature is in each slot, as a number given when it was cast, unique in the game; zero for an empty slot.
+    /// Copies of one card are the same object, so this is what tells one creature from another copy cast later.
+    /// </summary>
+    internal int[] Occupants { get; }
 
     /// <summary>The defense a spell has added to the card in each slot, until this side's next turn.</summary>
     internal int[] Bonus { get; }
@@ -131,6 +138,7 @@ internal sealed class PlayerState
         Slots[slot] = null;
         Damage[slot] = 0;
         Bonus[slot] = 0;
+        Occupants[slot] = 0;
     }
 }
 
@@ -162,7 +170,9 @@ internal sealed record SpellResult(
 /// <param name="TargetSide">The side its creature belongs to.</param>
 /// <param name="Slot">The creature's slot; unused for an interrupt with no target.</param>
 /// <param name="Target">The creature it was cast on, or <see langword="null"/> if it has no target.</param>
-internal sealed record StackItem(Side Caster, CardDefinition Card, Side TargetSide, int Slot, CardDefinition? Target);
+/// <param name="TargetOccupant">Which creature that was, as in <see cref="PlayerState.Occupants"/>; zero if it has no target.</param>
+internal sealed record StackItem(
+    Side Caster, CardDefinition Card, Side TargetSide, int Slot, CardDefinition? Target, int TargetOccupant = 0);
 
 /// <summary>
 /// A game between the two sides. Each turn the well rises and a card is drawn, the current side
@@ -176,6 +186,7 @@ internal sealed class Match
     private readonly List<StackItem> _stack = [];
     private int _nextAttackSlot;
     private int _turnsStarted;
+    private int _lastOccupant;
 
     /// <summary>Shuffles both decks, deals the opening hands and starts the first turn.</summary>
     /// <param name="rules">The rules of the game.</param>
@@ -320,7 +331,8 @@ internal sealed class Match
         caster.TakeFromHand(handIndex);
         if (Rules.CastingSpendsMana)
             caster.Mana -= card.Cost;
-        _stack.Add(new StackItem(side, card, targetSide, card.NeedsTarget ? slot : 0, target));
+        _stack.Add(new StackItem(side, card, targetSide, card.NeedsTarget ? slot : 0, target,
+            card.NeedsTarget ? this[targetSide].Occupants[slot] : 0));
         return true;
     }
 
@@ -336,7 +348,7 @@ internal sealed class Match
         PlayerState caster = this[item.Caster];
         // A game that has ended, or a creature that is gone, leaves the interrupt with nothing to do.
         bool gone = Phase == TurnPhase.Over
-            || (item.Target is not null && !ReferenceEquals(this[item.TargetSide].Slots[item.Slot], item.Target));
+            || (item.Target is not null && this[item.TargetSide].Occupants[item.Slot] != item.TargetOccupant);
         SpellResult result = gone
             ? new SpellResult(item.Caster, item.TargetSide, item.Slot, item.Card, item.Target, false, Fizzled: true)
             : Apply(item.Caster, item.Card, item.TargetSide, item.Slot);
@@ -431,6 +443,7 @@ internal sealed class Match
         else
         {
             side.Slots[slot] = card;
+            side.Occupants[slot] = ++_lastOccupant;
             side.CastThisTurn[slot] = true;
             LastSpell = null;
         }

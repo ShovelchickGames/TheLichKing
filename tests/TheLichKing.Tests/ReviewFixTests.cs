@@ -144,4 +144,34 @@ public class ReviewFixTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    /// <summary>
+    /// An interrupt aimed at a creature does nothing if that creature is gone, even when another copy of the same card
+    /// has since been cast into its slot.
+    /// </summary>
+    [Fact]
+    public void AnInterruptDoesNotHitALaterCopyOfItsTarget()
+    {
+        var strong = new CardDefinition("strong", "Strong", 1, Attack: 3, Defense: 3);
+        var shield = new CardDefinition("shield", "Shield", 1, Type: CardType.Interrupt, DefenseBonus: 2);
+        var match = new Match(Rules, Enumerable.Repeat(strong, 40), Enumerable.Repeat(strong, 40), new Random(1));
+        PlayerState player = match[Side.Player];
+        var hand = (List<CardDefinition>)typeof(PlayerState)
+            .GetField("_hand", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(player)!;
+        hand.Add(shield);
+
+        Assert.True(match.Cast(0, 0));
+        Assert.True(match.CastInterrupt(Side.Player, hand.IndexOf(shield), 0));
+        // The creature leaves and a copy of the same card, the very same object, takes its slot.
+        player.DiscardFromSlot(0);
+        Assert.True(match.Cast(0, 0));
+        Assert.Same(strong, player.CardAt(0));
+
+        SpellResult result = match.ResolveStack()!;
+
+        Assert.True(result.Fizzled);
+        Assert.Equal(0, player.Bonus[0]);
+    }
 }
+

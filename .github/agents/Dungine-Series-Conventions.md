@@ -14,7 +14,7 @@ These games form a series that builds toward a complex card/RPG. *The Knight*, a
 ### Startup
 
 - A game starts with the Shovelchick Games intro (`Game/SGIntro/`), then the Dungine splash (`Dungine/`), then its title screen. `Game/Flow.json` lists this order.
-- The intros and the title screen show in a window of a fixed size that cannot be resized (`Game/Game.json`; 1000×700 here). It becomes resizable when play begins, and opens at 1200×700 here; it can then be any shape, and maximized. The board keeps its own ratio, centered, with black bars around it (and F11, `fullScreen` in `Game/Input.json`, toggles full screen).
+- The intros and the title screen show in a window of a fixed size that cannot be resized (`Game/Game.json`; 1000×700 here). It becomes resizable when play begins, and opens at 1280×720 here, the board's own size (`designWidth` and `designHeight` in `GameBoard/GameBoard.json`); it can then be any shape, and maximized. The board keeps its own ratio, centered, with black bars around it (and F11, `fullScreen` in `Game/Input.json`, toggles full screen).
 - Either intro can be skipped with a click or the skip keys and buttons in `Game/Input.json`.
 - The Dungine splash is `DungineIntroScene`, played inside the game window from `Dungine/Dungine.json`: JPEG frames in a ZIP and a WAV soundtrack, extracted from `Dungine-Intro.mp4`. The MP4 stays in the repository but is left out of `AppData.pak`. Its sound pauses while the window is in the background.
 

@@ -38,3 +38,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 020 | 2026-12-03 | [Small code and test fixes](020-small-code-fixes.md) | Stray comments, an unused `HandLimit` parameter and the oversized match test file are tidied. |
 | 021 | 2026-12-03 | [Pinned packages and the SDK note](021-pinned-packages.md) | MonoGame is pinned, NuGet lock files are on, and the preview SDK need is written down. |
 | 022 | 2026-12-03 | [Game-specific things move into AppData](022-game-specific-things-into-data.md) | The quit questions, cost circle, bar colours, small text conventions, card folders and the game's name leave the C#. |
+| 023 | 2026-12-03 | [Removing unused code](023-removing-unused-code.md) | Unused text-on-a-curve code, dead members, unreachable guards, the splash fallback and three unused fonts go. |

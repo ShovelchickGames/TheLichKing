@@ -1346,13 +1346,7 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>Sorts the hand by the next key; each click moves on, and after the last it starts again.</summary>
-    private void SortHand()
-    {
-        if (Layout.HandSortButton.Order.Length == 0)
-            return;
-
-        ApplySort(_sortStep);
-    }
+    private void SortHand() => ApplySort(_sortStep);
 
     /// <summary>
     /// Sorts the hand by one key first, the rest of the keys, in the file's order, settling ties, upwards or
@@ -1362,9 +1356,6 @@ internal sealed class GameBoardScene : IScene
     private void ApplySort(int step)
     {
         string[] keys = Layout.HandSortButton.Order;
-        if (keys.Length == 0)
-            return;
-
         int first = (step % keys.Length + keys.Length) % keys.Length;
         _sortKey = keys[first];
         _sortLabel = _settings.Text.SortLabels[keys[first]];

@@ -29,7 +29,7 @@ internal sealed class DungineIntroScene : IScene
     /// <param name="data">The loader for AppData files.</param>
     /// <param name="next">Makes the screen that follows.</param>
     /// <exception cref="InvalidDataException">The frame rate is not positive, or there are no frames.</exception>
-    private DungineIntroScene(GraphicsDevice device, GameData data, Func<IScene> next)
+    public DungineIntroScene(GraphicsDevice device, GameData data, Func<IScene> next)
     {
         _device = device;
         _next = next;
@@ -58,14 +58,6 @@ internal sealed class DungineIntroScene : IScene
             throw;
         }
     }
-
-    /// <summary>Starts the splash. Older data packs without splash settings proceed directly to the next screen.</summary>
-    /// <param name="device">The graphics device.</param>
-    /// <param name="data">The loader for AppData files.</param>
-    /// <param name="next">Makes the screen that follows.</param>
-    /// <returns>The splash, or the screen after it.</returns>
-    internal static IScene Start(GraphicsDevice device, GameData data, Func<IScene> next) =>
-        File.Exists(data.AssetPath(SettingsFile)) ? new DungineIntroScene(device, data, next) : next();
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)

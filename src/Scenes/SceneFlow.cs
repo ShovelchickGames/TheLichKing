@@ -26,8 +26,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
     private IScene Create(int index)
     {
         IScene scene = Make(index);
-        // A screen that stood aside for the next one (an intro with no files) keeps the next one's question.
-        if (flow.Questions?.GetValueOrDefault(flow.Scenes[index]) is { } question && !_questions.TryGetValue(scene, out _))
+        if (flow.Questions?.GetValueOrDefault(flow.Scenes[index]) is { } question)
             _questions.Add(scene, question);
         return scene;
     }
@@ -38,7 +37,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
         return flow.Scenes[index] switch
         {
             SceneId.StudioIntro => new StudioIntroScene(device, data, Next),
-            SceneId.DungineIntro => DungineIntroScene.Start(device, data, Next),
+            SceneId.DungineIntro => new DungineIntroScene(device, data, Next),
             SceneId.Title => new TitleScene(device, data, Next),
             SceneId.Board => new GameBoardScene(device, data),
             _ => throw new InvalidDataException($"Game/Flow.json names an unknown screen: {flow.Scenes[index]}."),

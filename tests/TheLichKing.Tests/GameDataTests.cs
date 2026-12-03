@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using ShovelchickGames.Startup;
 using TheLichKing.Data;
 using Xunit;
 

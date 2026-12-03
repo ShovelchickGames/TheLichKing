@@ -64,9 +64,6 @@ internal sealed class ShovelchickIntro : IDisposable
     /// <summary>Time until the figure comes to rest. The rest of the intro holds that frame.</summary>
     public TimeSpan AnimationDuration => TimeSpan.FromSeconds(Impact + Recovery);
 
-    /// <summary>True once the ident has reached its end.</summary>
-    public bool IsComplete => _time >= End;
-
     /// <summary>Moves the ident forward, stopping at its end.</summary>
     /// <param name="elapsed">Time since the previous call.</param>
     public void Advance(TimeSpan elapsed) => _time = Math.Min(End, _time + (float)elapsed.TotalSeconds);

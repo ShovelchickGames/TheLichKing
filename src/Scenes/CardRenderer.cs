@@ -217,7 +217,7 @@ internal sealed class CardRenderer
         // The simpler card has no picture window: its bands of the frame are put together again, shorter.
         Func<float, float> place = y => y;
         if (compact)
-            place = DrawCompactFrame(art, bounds, tint, !card.IsSpell, Color.White);
+            place = DrawCompactFrame(art, bounds, tint);
         else
             _sprites.Draw(art, bounds, tint);
 
@@ -375,7 +375,7 @@ internal sealed class CardRenderer
     /// <param name="bounds">Where the card goes.</param>
     /// <param name="tint">The tint for the whole card.</param>
     /// <returns>A function from a height on the full frame, in frame units, to the same place on this card.</returns>
-    private Func<float, float> DrawCompactFrame(Texture2D art, Rectangle bounds, Color tint, bool cutout, Color ink)
+    private Func<float, float> DrawCompactFrame(Texture2D art, Rectangle bounds, Color tint)
     {
         CardFrameSettings frame = _frames;
         FrameCompact compact = frame.Compact;

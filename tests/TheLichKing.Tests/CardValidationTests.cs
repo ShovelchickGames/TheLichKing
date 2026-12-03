@@ -1,8 +1,6 @@
 // 261203_code
 // 261203_documentation
 
-using Microsoft.Xna.Framework;
-using TheLichKing;
 using TheLichKing.Data;
 using TheLichKing.Rules;
 using Xunit;

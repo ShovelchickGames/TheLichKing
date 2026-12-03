@@ -79,9 +79,6 @@ internal sealed class ConfirmDialog : IDisposable
             : throw new InvalidDataException($"Game/Dialog.json has no dialog \"{name}\".");
     }
 
-    /// <summary>Takes the question off the screen.</summary>
-    public void Close() => _open = null;
-
     /// <summary>Reads what the player did, while a question is open.</summary>
     /// <param name="pointer">The mouse position in the window.</param>
     /// <param name="clicked">True on the update where the left button goes down.</param>

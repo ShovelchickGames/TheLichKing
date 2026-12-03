@@ -1,0 +1,17 @@
+# Carried over from The Dragon
+
+What *The Lich King* starts with. Entries are marked **Canon**, **Proposed** or **Open**; only what the owner has said is Canon. The owner has said the Lich King's story, player character, opponents, colors and new mechanics will be set soon, so the baseline below is expected to change.
+
+| Item | Status |
+| --- | --- |
+| *The Lich King* is game 5 in the series, built on *The Dragon* (game 4, v1.0), which built on *The Rogue*, *The Wizard* and *The Knight* | Canon |
+| Six colors: Purple, Red, White, Blue, Green, Colorless; a mono-colored card is drawn on its color's frame | Canon |
+| Card types are creatures, sorceries and instants (instants on a stack that resolves newest first); no keywords yet | Canon |
+| Each set lives in its own folder with its own icon and card art named by card id, and has a name and a four-capital set code; card id is `CODE-Card_Name`; a card name is one card in every set, and only art, frame and flavor differ | Canon |
+| A turn has eight phases: Start, Draw, Mana, Primary, Combat, Secondary, Cleanup and End (data-driven, will change) | Canon |
+| A side keeps at most seven cards in hand and discards down to that in End | Canon |
+| In *The Dragon*, Abbazagorath was the player, with a red Alpha One deck; it is still the player here until the owner names *The Lich King's* player character | Canon (for *The Dragon*); Open for this game |
+| The opponents Zombies, Rats and Bats, carried over from *The Dragon* | Open |
+| Sir Roderick (spelled "Sir Roderick") and Shagobeth (spelled "Shagobeth") from the earlier games | Canon (spelling) |
+| The other characters, mobs, sets and card names in `src/AppData/`, as *The Dragon* left them | Open |
+| The Lich King's story, player character, opponents, colors and new mechanics | Open |

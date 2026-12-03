@@ -58,7 +58,7 @@
     "sidePanelWidth": 220,
     "portraitSize": 212,
     "endTurnButton": { "width": 63, "height": 63 },
-    "handSortButton": { "height": 18, "offsetX": 6, "bottomMargin": 8, "gap": 6, "textSize": 12, "padding": 4, "triangleSize": 10, "order": [ "Name", "Color", "Cost", "Type", "Attack", "Defense", "Rarity" ] },
+    "handSortButton": { "height": 18, "offsetX": 6, "bottomMargin": 8, "gap": 2, "textSize": 12, "padding": 4, "triangleSize": 10, "order": [ "Name", "Color", "Cost", "Type", "Attack", "Defense", "Rarity" ] },
     "playAgainButton": { "x": 540, "y": 420, "width": 200, "height": 60 }
   },
   "style": {

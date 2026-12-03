@@ -896,6 +896,31 @@ public class MatchTests
         Assert.True(unknown.X > 0 && unknown.Y > 0);
     }
 
+    /// <summary>
+    /// The game asks before giving up a match and before leaving from the title screen: both questions have words
+    /// and buttons in data, as do the keys that answer them.
+    /// </summary>
+    [Fact]
+    public void TheQuestionsTheGameAsksAreInData()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        DialogSettings dialog = data.Load<DialogSettings>("Game/Dialog.json");
+        Assert.All(new[] { "forfeit", "exit" }, name =>
+        {
+            DialogText words = dialog.Dialogs[name];
+            Assert.False(string.IsNullOrWhiteSpace(words.Message));
+            Assert.NotEqual(words.Confirm, words.Cancel);
+        });
+        Assert.Contains("forfeit", dialog.Dialogs["forfeit"].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("exit", dialog.Dialogs["exit"].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(dialog.Panel.Width > 2 * dialog.Button.Width + dialog.Button.Gap);
+
+        InputSettings input = data.Load<InputSettings>("Game/Input.json");
+        Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Enter, input.Confirm.Keys);
+        Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Escape, input.Cancel.Keys);
+        Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Escape, input.Quit.Keys);
+    }
+
     /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>
     [Fact]
     public void CharmAndRelicAreRegisteredButHaveNoRulesYet()

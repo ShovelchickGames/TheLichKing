@@ -53,7 +53,6 @@ public class LichKingGame : Game
         // must not wipe what is already on the screen.
         _graphics.PreparingDeviceSettings += (_, e) =>
             e.GraphicsDeviceInformation.PresentationParameters.RenderTargetUsage = RenderTargetUsage.PreserveContents;
-        Content.RootDirectory = "Content";
         IsMouseVisible = true;
         Window.Title = _settings.WindowTitle;
         Window.AllowUserResizing = false;

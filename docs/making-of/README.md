@@ -34,3 +34,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 016 | 2026-12-03 | [Telling one copy of a card from another](016-creature-identity.md) | Creatures on the board get their own numbers, so an interrupt cannot hit a later copy of its target. |
 | 017 | 2026-12-03 | [Fewer file reads](017-fewer-file-reads.md) | The set and mob files are read once per match start, and spell effects once per match. |
 | 018 | 2026-12-03 | [Bounding the font's memory](018-bounded-font-memory.md) | Letter images are sized to the text, and the sizes kept are capped, so dragging a window edge cannot pile up memory. |
+| 019 | 2026-12-03 | [Tidying leftovers](019-tidying-leftovers.md) | AGENT.md links are fixed; unused root images and the empty content pipeline are removed. |

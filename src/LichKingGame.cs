@@ -27,6 +27,8 @@ public class LichKingGame : Game
     private bool _quitUsed;
     private bool _drawingLive;
     private bool _fullScreen;
+    private Point _playWindowSize;
+    private Point _largestWindow;
     private bool _fullScreenWasDown;
     private Point _windowedSize;
 
@@ -53,25 +55,62 @@ public class LichKingGame : Game
     }
 
     /// <summary>
-    /// Gives the window to the player when play begins: its playing size, resizable to any shape (and
-    /// maximized) down to a smallest size. The board keeps its own ratio inside the window, centred, with black
-    /// bars where the window is wider or taller than that. The board is the last screen, so nothing goes back
-    /// from there to the fixed window.
+    /// Gives the window to the player when play begins: its playing size, resizable down to a smallest size and up
+    /// to the largest that fits the desktop, always in the board's shape, so the board fills it with no bars.
+    /// Maximizing gives the largest such window, centred. The board is the last screen, so nothing goes back from
+    /// there to the fixed window.
     /// </summary>
     private void OpenResizableWindow()
     {
         Window.AllowUserResizing = true;
-        // A desktop smaller than the smallest size wins over it.
+        // The window never exceeds the desktop, and keeps its ratio, so its largest size is the biggest one of
+        // that ratio that fits. A desktop smaller than the smallest size wins over it.
         double ratio = (double)_settings.WindowWidth / _settings.WindowHeight;
-        (int desktopWidth, int desktopHeight) = WindowLimits.DesktopSize(Window.Handle);
-        int width = (int)Math.Min(_settings.WindowWidth, Math.Min(desktopWidth, Math.Floor(Math.Min(desktopHeight, (double)int.MaxValue / 2) * ratio)));
+        (int desktopWidth, int desktopHeight) = WindowLimits.DesktopClientSize(Window.Handle);
+        _largestWindow = WindowShape.LargestFit(desktopWidth, desktopHeight, ratio);
+        int width = Math.Min(_settings.WindowWidth, _largestWindow.X);
         _graphics.PreferredBackBufferWidth = width;
         _graphics.PreferredBackBufferHeight = (int)Math.Round(width / ratio);
         _graphics.ApplyChanges();
         // After the resize, so the smallest size never applies to the narrower fixed window.
-        WindowLimits.SetMinimumSize(Window.Handle, Math.Min(_settings.MinWindowWidth, desktopWidth),
-            Math.Min(_settings.MinWindowHeight, desktopHeight));
+        int smallestWidth = Math.Min(_largestWindow.X, Math.Max(_settings.MinWindowWidth,
+            (int)Math.Ceiling(_settings.MinWindowHeight * ratio)));
+        WindowLimits.SetMinimumSize(Window.Handle, smallestWidth, (int)Math.Round(smallestWidth / ratio));
+        WindowLimits.SetMaximumSize(Window.Handle, _largestWindow.X, _largestWindow.Y);
+        _playWindowSize = Window.ClientBounds.Size;
+        Window.ClientSizeChanged += KeepPlayWindowAspect;
+        WindowLimits.LockAspect(Window.Handle, _settings.WindowWidth, _settings.WindowHeight);
         WindowLimits.WatchResize(DrawWhileResizing);
+    }
+
+    /// <summary>
+    /// Makes the drawing area the size of the window, if it is not. A window can change size in ways the game
+    /// does not hear of in time, such as the maximize button, and a drawing area of the old size would put the board
+    /// in one corner of it.
+    /// </summary>
+    private void KeepDrawingAreaOnWindow()
+    {
+        (int width, int height) = WindowLimits.GetSize(Window.Handle);
+        PresentationParameters area = GraphicsDevice.PresentationParameters;
+        if (width <= 0 || height <= 0 || (area.BackBufferWidth == width && area.BackBufferHeight == height))
+            return;
+
+        _graphics.PreferredBackBufferWidth = width;
+        _graphics.PreferredBackBufferHeight = height;
+        _graphics.ApplyChanges();
+    }
+
+    /// <summary>
+    /// Answers the maximize button: the window is brought back to a normal one at the largest size of the
+    /// board's shape that fits the desktop, in the middle of it, so there are no bars and the window can be moved
+    /// without it changing size.
+    /// </summary>
+    private void FitMaximizedWindow()
+    {
+        WindowLimits.Restore(Window.Handle);
+        WindowLimits.SetSize(Window.Handle, _largestWindow.X, _largestWindow.Y);
+        WindowLimits.Center(Window.Handle);
+        _playWindowSize = _largestWindow;
     }
 
     /// <summary>
@@ -110,6 +149,7 @@ public class LichKingGame : Game
         if (_fullScreen)
         {
             _windowedSize = Window.ClientBounds.Size;
+            WindowLimits.SetMaximumSize(Window.Handle, 0, 0);
             DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
             _graphics.HardwareModeSwitch = false;
             _graphics.PreferredBackBufferWidth = display.Width;
@@ -124,6 +164,52 @@ public class LichKingGame : Game
         }
 
         _graphics.ApplyChanges();
+        if (!_fullScreen)
+        {
+            WindowLimits.SetMaximumSize(Window.Handle, _largestWindow.X, _largestWindow.Y);
+            _playWindowSize = Window.ClientBounds.Size;
+        }
+    }
+
+    /// <summary>Keeps the gameplay window at the board's width-to-height ratio while resizing.</summary>
+    private void KeepPlayWindowAspect(object? sender, EventArgs args)
+    {
+        // Full screen takes the whole display; the board keeps its own ratio inside it.
+        if (_fullScreen)
+            return;
+
+        Point size = Window.ClientBounds.Size;
+        Point wanted = AspectSize(size);
+        if (wanted != size)
+            WindowLimits.SetSize(Window.Handle, wanted.X, wanted.Y);
+    }
+
+    /// <summary>
+    /// The size nearest a window size that has the board's ratio, within the smallest and largest sizes; it follows
+    /// whichever dimension the player changed more since the last size.
+    /// </summary>
+    /// <param name="size">The window's client size in pixels.</param>
+    /// <returns>The size to give it, which is the same size if it needs no change.</returns>
+    private Point AspectSize(Point size)
+    {
+        if (size == _playWindowSize || size.X <= 0 || size.Y <= 0)
+            return size;
+
+        double ratio = (double)_settings.WindowWidth / _settings.WindowHeight;
+        int widthFromHeight = (int)Math.Round(size.Y * ratio);
+        int heightFromWidth = (int)Math.Round(size.X / ratio);
+        if (size.X == widthFromHeight || size.Y == heightFromWidth)
+        {
+            _playWindowSize = size;
+            return size;
+        }
+
+        bool followWidth = Math.Abs(size.X - _playWindowSize.X) >= Math.Abs(size.Y - _playWindowSize.Y) * ratio;
+        int minimumWidth = Math.Min(_largestWindow.X,
+            Math.Max(_settings.MinWindowWidth, (int)Math.Ceiling(_settings.MinWindowHeight * ratio)));
+        int width = Math.Clamp(followWidth ? size.X : widthFromHeight, minimumWidth, _largestWindow.X);
+        _playWindowSize = new Point(width, (int)Math.Round(width / ratio));
+        return _playWindowSize;
     }
 
     /// <inheritdoc/>
@@ -165,6 +251,9 @@ public class LichKingGame : Game
 
         _quitWasDown = quitDown;
 
+        if (!_fullScreen && _largestWindow.X > 0 && WindowLimits.IsMaximized(Window.Handle))
+            FitMaximizedWindow();
+
         bool fullScreenDown = _input.FullScreen.IsDown(keyboard, gamePad);
         if (fullScreenDown && !_fullScreenWasDown && IsActive && _scene is { ResizableWindow: true })
             ToggleFullScreen();
@@ -193,6 +282,8 @@ public class LichKingGame : Game
         }
 
         _skipWasDown = skipDown;
+        if (!_fullScreen && _largestWindow.X > 0)
+            KeepDrawingAreaOnWindow();
         _clickWasDown = clickDown;
         _rightWasDown = rightDown;
         base.Update(gameTime);

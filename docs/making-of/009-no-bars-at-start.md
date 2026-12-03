@@ -21,7 +21,7 @@ Find out why the board showed black bars at the top and bottom when it opened, a
 
 - **Decision:** change the window to match the board, not the board to match the window, because the board's 1280×720 layout is what everything on it is placed against.
 - **Decision:** the board stays at 1280×720, as in *The Dragon*, and the 1200×700 opening and minimum sizes of the first spec give way to it.
-- **Trade-off:** the window is a little bigger on opening and at its smallest (1280×720 rather than 1200×700). It still fits a 1366×768 screen, but not a display with less than 1280×720 usable, where the desktop size wins over the minimum. A window of any other shape, such as a maximized one on an ultrawide, still shows bars.
+- **Trade-off:** the window is a little bigger on opening and at its smallest (1280×720 rather than 1200×700). It still fits a 1366×768 screen, but not a display with less than 1280×720 usable, where the desktop size wins over the minimum. Chapter 010 later made every resized window keep that shape too, so bars now appear only in full screen.
 
 ## Verification
 

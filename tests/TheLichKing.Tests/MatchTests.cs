@@ -882,6 +882,20 @@ public class MatchTests
         Assert.Equal((board.DesignWidth, board.DesignHeight), (game.MinWindowWidth, game.MinWindowHeight));
     }
 
+    /// <summary>The largest play window is the biggest of the board's shape that fits the desktop, so it has no bars.</summary>
+    [Fact]
+    public void TheLargestWindowFitsTheDesktopInTheBoardsShape()
+    {
+        double ratio = 1280.0 / 720;
+        // An ultrawide desktop is limited by its height, a tall one by its width.
+        Assert.Equal(new Microsoft.Xna.Framework.Point(2488, 1400), WindowShape.LargestFit(3440, 1400, ratio));
+        Assert.Equal(new Microsoft.Xna.Framework.Point(1000, 562), WindowShape.LargestFit(1000, 1500, ratio));
+        Assert.Equal(new Microsoft.Xna.Framework.Point(1280, 720), WindowShape.LargestFit(1280, 720, ratio));
+        // A desktop of unknown size does not overflow.
+        Microsoft.Xna.Framework.Point unknown = WindowShape.LargestFit(int.MaxValue, int.MaxValue, ratio);
+        Assert.True(unknown.X > 0 && unknown.Y > 0);
+    }
+
     /// <summary>Charm and Relic are card types, but have no rules yet, so a card of either is rejected.</summary>
     [Fact]
     public void CharmAndRelicAreRegisteredButHaveNoRulesYet()

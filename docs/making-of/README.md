@@ -25,3 +25,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 007 | 2026-12-03 | [Rarity colors on the set icon](007-rarity-colors.md) | The set icon is drawn in its card's rarity color, outline, gradient and glow, all from data. |
 | 008 | 2026-12-03 | [Larger rules text on large cards](008-larger-rules-text.md) | Rules text is 30% larger on hovered and enlarged cards, from data, and shrinks to fit. |
 | 009 | 2026-12-03 | [No black bars when the board opens](009-no-bars-at-start.md) | The board opens in a 1280×720 window, its own shape, so it starts with no bars. |
+| 010 | 2026-12-03 | [The window keeps its shape](010-window-keeps-its-shape.md) | Resizing and maximizing keep the 16:9 shape with no bars; bars only in full screen. |

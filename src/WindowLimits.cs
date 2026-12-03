@@ -1,5 +1,5 @@
 // 261203_code
-// 261130_documentation
+// 261203_documentation
 
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -71,6 +71,15 @@ internal static class WindowLimits
         SDL_AddEventWatch(_watch, IntPtr.Zero);
     }
 
+    /// <summary>Reads the client size of the window in pixels, as it is now.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <returns>The width and height in pixels.</returns>
+    public static (int Width, int Height) GetSize(IntPtr window)
+    {
+        SDL_GetWindowSize(window, out int width, out int height);
+        return (width, height);
+    }
+
     /// <summary>Sets the client size of the window in pixels.</summary>
     public static void SetSize(IntPtr window, int width, int height) => SDL_SetWindowSize(window, width, height);
 
@@ -82,6 +91,145 @@ internal static class WindowLimits
         const uint errorIcon = 0x10;
         _ = SDL_ShowSimpleMessageBox(errorIcon, title, message, IntPtr.Zero);
     }
+
+    /// <summary>
+    /// The size of the desktop the window is on, less the window's own title bar and borders, so that a window
+    /// of that client size fits the desktop without the task bar or menu bar. Falls back to the whole desktop
+    /// size if SDL cannot say how big the borders are.
+    /// </summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <returns>The width and height in pixels a window's client area can be at most.</returns>
+    public static (int Width, int Height) DesktopClientSize(IntPtr window)
+    {
+        (int width, int height) = DesktopSize(window);
+        if (SDL_GetWindowBordersSize(window, out int top, out int left, out int bottom, out int right) == 0
+            && width != int.MaxValue)
+        {
+            return (width - left - right, height - top - bottom);
+        }
+
+        return (width, height);
+    }
+
+    /// <summary>Tells whether the player has maximized the window.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <returns><see langword="true"/> while the window is maximized.</returns>
+    public static bool IsMaximized(IntPtr window)
+    {
+        const uint maximized = 0x80;
+        return (SDL_GetWindowFlags(window) & maximized) != 0;
+    }
+
+    /// <summary>Brings a maximized window back to a normal one, which can then be given a size and a place.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    public static void Restore(IntPtr window) => SDL_RestoreWindow(window);
+
+    /// <summary>Puts a window in the middle of the desktop it is on.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    public static void Center(IntPtr window)
+    {
+        const int centeredOnDisplay = 0x2FFF0000;
+        int at = centeredOnDisplay | Math.Max(0, SDL_GetWindowDisplayIndex(window));
+        SDL_SetWindowPosition(window, at, at);
+    }
+
+    private static SubclassProc? _aspectLock;
+
+    /// <summary>
+    /// On Windows, keeps a window's client area at a width-to-height ratio while the player drags its edges or
+    /// corners, by correcting the rectangle Windows is about to give it. Elsewhere it does nothing, and the
+    /// game puts the ratio right when the drag ends.
+    /// </summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <param name="ratioWidth">The width of the ratio.</param>
+    /// <param name="ratioHeight">The height of the ratio.</param>
+    public static void LockAspect(IntPtr window, int ratioWidth, int ratioHeight)
+    {
+        if (!OperatingSystem.IsWindows() || ratioWidth <= 0 || ratioHeight <= 0)
+            return;
+
+        // SDL's window handle is not the system's: ask SDL for the system's.
+        var info = Marshal.AllocHGlobal(1024);
+        try
+        {
+            for (int i = 0; i < 1024; i++)
+                Marshal.WriteByte(info, i, 0);
+            SDL_GetVersion(info);
+            if (SDL_GetWindowWMInfo(window, info) == 0 || Marshal.ReadInt32(info, 4) != 1)
+                return;
+
+            IntPtr handle = Marshal.ReadIntPtr(info, 8);
+            double ratio = (double)ratioWidth / ratioHeight;
+            const uint sizing = 0x0214;
+            _aspectLock = (hwnd, message, wParam, lParam, id, data) =>
+            {
+                if (message != sizing)
+                    return DefSubclassProc(hwnd, message, wParam, lParam);
+
+                // The edge being dragged: 1 left, 2 right, 3 top, 4 top left, 5 top right, 6 bottom, 7 bottom left, 8 bottom right.
+                int edge = (int)wParam;
+                var rect = Marshal.PtrToStructure<WinRect>(lParam);
+                GetWindowRect(hwnd, out WinRect outer);
+                GetClientRect(hwnd, out WinRect inner);
+                int extraWidth = outer.Right - outer.Left - inner.Right;
+                int extraHeight = outer.Bottom - outer.Top - inner.Bottom;
+                int width = rect.Right - rect.Left - extraWidth;
+                int height = rect.Bottom - rect.Top - extraHeight;
+                if (edge is 3 or 6)
+                {
+                    // A top or bottom edge sets the height, and the width follows it to the right.
+                    rect.Right = rect.Left + (int)Math.Round(height * ratio) + extraWidth;
+                }
+                else
+                {
+                    // The width leads, and the height follows, from the edge opposite the one being dragged.
+                    int wanted = (int)Math.Round(width / ratio) + extraHeight;
+                    if (edge is 4 or 5)
+                        rect.Top = rect.Bottom - wanted;
+                    else
+                        rect.Bottom = rect.Top + wanted;
+                }
+
+                Marshal.StructureToPtr(rect, lParam, false);
+                return (IntPtr)1;
+            };
+            SetWindowSubclass(handle, _aspectLock, UIntPtr.Zero, UIntPtr.Zero);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(info);
+        }
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("comctl32.dll")]
+    private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id, UIntPtr data);
+
+    [DllImport("comctl32.dll")]
+    private static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hwnd, out WinRect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hwnd, out WinRect rect);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_GetVersion(IntPtr version);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GetWindowWMInfo(IntPtr window, IntPtr info);
 
     // MonoGame ships SDL under a different file name on each system.
     /// <summary>Loads SDL by its name on this system.</summary>
@@ -131,6 +279,21 @@ internal static class WindowLimits
 
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowSize(IntPtr window, int width, int height);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_GetWindowSize(IntPtr window, out int width, out int height);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GetWindowBordersSize(IntPtr window, out int top, out int left, out int bottom, out int right);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SDL_GetWindowFlags(IntPtr window);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_RestoreWindow(IntPtr window);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_SetWindowPosition(IntPtr window, int x, int y);
 
     /// <summary>SDL's message box with an OK button.</summary>
     /// <param name="flags">Which icon to show.</param>

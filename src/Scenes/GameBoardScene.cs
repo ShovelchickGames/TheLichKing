@@ -23,10 +23,8 @@ internal sealed class GameBoardScene : IScene
     private readonly UiFont _cardFont;
     private readonly UiFont _manaFont;
     private readonly CardFrameSettings _frames;
-    private readonly Dictionary<string, string> _setIcons;
-    private readonly Dictionary<string, string> _cardArt;
-    private readonly RaritySettings _raritySettings;
     private readonly Texture2D _arrowImage;
+    private readonly CardRenderer _cards;
     private readonly string[] _rarities;
 
     private readonly SpriteBatch _sprites;
@@ -46,20 +44,13 @@ internal sealed class GameBoardScene : IScene
     private int _sortStep;
     private string _sortLabel = "";
     private string _sortKey = "";
-    private bool _compactCard;
 
-    // True while a hovered or enlarged card is drawn, whose rules text is drawn larger.
-    private bool _largeCard;
-    private bool _costBlocked;
-    private readonly Dictionary<(Texture2D, float, float), Color> _frameInk = [];
     private readonly Dictionary<(CardDefinition Card, string Key, int Width), float> _visible = [];
     private bool _sortDescending = true;
     // How long the card now being dragged has been in the air.
     private float _afloat;
     private Point _grab;
     private Point _pointer;
-    // For each slot, how far its sleep icon has faded in, and how long it has been showing.
-    private readonly Dictionary<(Side Side, int Slot), (float Level, float Age)> _sleepers = [];
     private AttackResult? _attack;
     private SpellResult? _spell;
     private SpellAnimation? _animation;
@@ -69,8 +60,8 @@ internal sealed class GameBoardScene : IScene
     private (CardDefinition Card, int Defense)? _zoom;
     private RenderTarget2D[]? _handPictures;
     private (float Left, float Right)? _phaseBox;
-    private readonly Dictionary<Side, int> _lastLife = [];
-    private readonly Dictionary<Side, (int Change, float Start)> _lifeChanges = [];
+    private readonly LifeChangeTracker _lifeChanges;
+    private readonly SleepIcons _sleep;
     private TimeSpan _wait;
     // How long the stack has waited, and where on screen each interrupt on it came from.
     private TimeSpan _stackWait;
@@ -92,15 +83,17 @@ internal sealed class GameBoardScene : IScene
         _cardFont = new UiFont(device, data, _settings.CardFont);
         _manaFont = new UiFont(device, data, _settings.ManaFont);
         _frames = data.Load<CardFrameSettings>(_settings.CardFrames);
-        _setIcons = data.LoadSetIcons();
-        _cardArt = data.LoadCardArt();
-        _raritySettings = data.LoadRarities();
-        _rarities = [.. _raritySettings.Rarities.Select(style => style.Name)];
+        RaritySettings raritySettings = data.LoadRarities();
+        _rarities = [.. raritySettings.Rarities.Select(style => style.Name)];
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
         _rounded = new RoundedShapes(device);
         _arrowImage = MakeArrow(device);
+        _lifeChanges = new LifeChangeTracker(_settings.Style.LifeChange);
+        _sleep = new SleepIcons(device, data, _sprites, _settings.Style.Sleep);
+        _cards = new CardRenderer(device, data, _settings, _frames, _sprites, _pixel, _rounded, _cardFont,
+            data.LoadSetIcons(), data.LoadCardArt(), raritySettings);
 
         _setup = data.Load<MatchSettings>("Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Match.json"));
@@ -124,13 +117,11 @@ internal sealed class GameBoardScene : IScene
 
         _behavior = _data.LoadBehavior(opponent);
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules), _data.LoadDeck(opponent, rules), _random);
-        _sleepers.Clear();
+        _sleep.Fades.Clear();
         _stackFrom.Clear();
         _stackWait = TimeSpan.Zero;
         _raise.Clear();
-        _lifeChanges.Clear();
-        foreach (Side side in new[] { Side.Player, Side.Opponent })
-            _lastLife[side] = Math.Max(0, _match[side].Life);
+        _lifeChanges.Reset(side => _match[side].Life);
         _hovered = null;
         ApplySort(0);
         _animation = null;
@@ -178,12 +169,12 @@ internal sealed class GameBoardScene : IScene
             input = input with { Clicked = false };
         }
 
-        FadeSleepers((float)elapsed.TotalSeconds);
+        _sleep.Fades.Advance(_match, (float)elapsed.TotalSeconds);
         RaiseHand((float)elapsed.TotalSeconds);
         MovePhaseBox((float)elapsed.TotalSeconds);
         _afloat = _dragged is null ? 0 : _afloat + (float)elapsed.TotalSeconds;
         _clock += (float)elapsed.TotalSeconds;
-        NoteLifeChanges();
+        _lifeChanges.Note(side => _match[side].Life, _clock);
         // Play waits while a spell is on its way, so the board does not move under it.
         if (_animation is { } animation)
         {
@@ -506,11 +497,7 @@ internal sealed class GameBoardScene : IScene
     /// <param name="index">The card's position in the hand.</param>
     /// <param name="count">The number of cards in the hand.</param>
     /// <returns>The turn in radians, clockwise, and the drop in design pixels.</returns>
-    private (float Angle, float Drop) Fan(int index, int count)
-    {
-        float step = index - (count - 1) / 2f;
-        return (MathHelper.ToRadians(step * Layout.HandFanDegrees), step * step * Layout.HandFanDrop);
-    }
+    private (float Angle, float Drop) Fan(int index, int count) => BoardGeometry.Fan(Layout, index, count);
 
     /// <summary>Raises the card under the pointer and lowers the rest.</summary>
     /// <param name="seconds">The time since the previous update.</param>
@@ -589,7 +576,7 @@ internal sealed class GameBoardScene : IScene
         DrawSlots(Side.Opponent);
         DrawSlots(Side.Player);
         DrawHand();
-        DrawSleepers();
+        _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
 
         DrawPhases();
         DrawEndTurn();
@@ -802,10 +789,10 @@ internal sealed class GameBoardScene : IScene
             ring.BlendFraction, active ? ring.GlowWidth : 0, active ? ring.GlowOpacityFraction : 0, glowTurn);
         // The life band mirrors the mana band at the bottom of the ring: its inner edge on the picture's edge,
         // curving with it, as long as its number plus padding.
-        string life = Fill(text.Life, ("value", Math.Max(0, state.Life)));
+        string life = Template.Fill(text.Life, ("value", Math.Max(0, state.Life)));
         float lifeWidth = _manaFont.Width(life, badge.TextSize) + 2 * badge.Padding;
         LifeChangeStyle change = Style.LifeChange;
-        (int Change, bool Flashing, float Opacity)? shown = LifeChangeNow(side);
+        (int Change, bool Flashing, float Opacity)? shown = _lifeChanges.Now(side, _clock);
         Color lifeFill = shown is { Flashing: true } flash
             ? (flash.Change < 0 ? change.LossColor : change.GainColor)
             : badge.Fill;
@@ -826,8 +813,8 @@ internal sealed class GameBoardScene : IScene
         // The mana band is the life badge's twin at the top of the ring, curving with it, as long as its text
         // plus a little padding at each end.
         string mana = _match.Rules.CastingSpendsMana
-            ? Fill(text.Mana, ("value", state.Mana), ("well", state.ManaWell))
-            : Fill(text.ManaWell, ("value", state.ManaWell));
+            ? Template.Fill(text.Mana, ("value", state.Mana), ("well", state.ManaWell))
+            : Template.Fill(text.ManaWell, ("value", state.ManaWell));
         float manaWidth = _manaFont.Width(mana, manaBox.TextSize) + 2 * manaBox.Padding;
         _rounded.ArcBand(_sprites, frame.Center.ToVector2(), pictureRadius, manaThickness, manaWidth,
             manaBox.CornerRadius, badge.BorderWidth, badge.Fill, badge.Border);
@@ -839,9 +826,9 @@ internal sealed class GameBoardScene : IScene
         // Destroyed cards are a future mechanic, so none are counted yet.
         (string Words, int Row)[] counts =
         [
-            (Fill(text.Deck, ("value", state.Deck.Count)), -1),
-            (Fill(text.Discard, ("value", state.Discard.Count)), 0),
-            (Fill(text.Destroyed, ("value", 0)), 1),
+            (Template.Fill(text.Deck, ("value", state.Deck.Count)), -1),
+            (Template.Fill(text.Discard, ("value", state.Discard.Count)), 0),
+            (Template.Fill(text.Destroyed, ("value", 0)), 1),
         ];
         if (piles.Combined)
         {
@@ -953,51 +940,9 @@ internal sealed class GameBoardScene : IScene
             int slots = _match.Rules.BoardSlots;
             float middle = SlotsLeft() + (slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap) / 2f;
             float handTop = Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction);
-            _font.DrawMiddle(_sprites, Fill(_settings.Text.DiscardPrompt, ("count", _match.MustDiscard)),
+            _font.DrawMiddle(_sprites, Template.Fill(_settings.Text.DiscardPrompt, ("count", _match.MustDiscard)),
                 new Vector2(middle, handTop - style.PromptTextSize), style.PromptTextSize, colors.Glow);
         }
-    }
-
-    /// <summary>Starts the amount and the flashes at the life band of a side whose life has changed.</summary>
-    private void NoteLifeChanges()
-    {
-        foreach (Side side in new[] { Side.Player, Side.Opponent })
-        {
-            int life = Math.Max(0, _match[side].Life);
-            if (_lastLife.TryGetValue(side, out int before) && life != before)
-                _lifeChanges[side] = (life - before, _clock);
-            _lastLife[side] = life;
-        }
-    }
-
-    /// <summary>
-    /// Says whether a life band is lit by a flash now, and how strong the amount beside it is.
-    /// </summary>
-    /// <param name="side">The side whose life changed.</param>
-    /// <returns>The change, whether the band is flashing, and the amount's opacity; null if nothing is showing.</returns>
-    private (int Change, bool Flashing, float Opacity)? LifeChangeNow(Side side)
-    {
-        if (!_lifeChanges.TryGetValue(side, out (int Change, float Start) shown))
-            return null;
-
-        LifeChangeStyle style = Style.LifeChange;
-        float age = _clock - shown.Start;
-        float total = style.FadeInSeconds + style.HoldSeconds + style.FadeOutSeconds;
-        if (age >= total)
-        {
-            _lifeChanges.Remove(side);
-            return null;
-        }
-
-        float opacity = age < style.FadeInSeconds ? age / Math.Max(style.FadeInSeconds, 0.001f)
-            : age < style.FadeInSeconds + style.HoldSeconds ? 1f
-            : (total - age) / Math.Max(style.FadeOutSeconds, 0.001f);
-        // One flash for each point, sped up for a big change so that they all fit, down to the shortest allowed.
-        int count = Math.Abs(shown.Change);
-        float each = Math.Clamp(style.MaxFlashSeconds / count, style.MinFlashSeconds, style.FlashSeconds);
-        int flashes = Math.Min(count, (int)MathF.Floor(style.MaxFlashSeconds / each + 0.001f));
-        bool flashing = age < flashes * each && age % each < each / 2;
-        return (shown.Change, flashing, opacity);
     }
 
     /// <summary>Moves the box round the current phase's name a step towards where it should be.</summary>
@@ -1063,19 +1008,19 @@ internal sealed class GameBoardScene : IScene
                 && aimed.Side == side && aimed.Slot == slot;
             if (incoming)
             {
-                DrawCard(bounds, _struck!.Value.Card, _struck.Value.Defense, colors.Card.Face);
+                _cards.Draw(bounds, _struck!.Value.Card, _struck.Value.Defense, colors.Card.Face);
             }
             else if (_match[side].CardAt(slot) is { } card)
             {
                 bool turn = _match.Current == side && _match.Phase == TurnPhase.Play;
                 bool asleep = _match.IsAsleep(side, slot);
-                DrawCard(bounds, card, _match[side].DefenseAt(slot),
+                _cards.Draw(bounds, card, _match[side].DefenseAt(slot),
                     asleep ? colors.Card.Spent : colors.Card.Face, ready: turn && !asleep);
             }
             else if (_attack is { BlockerDestroyed: true } && _attack.Attacker != side && _attack.Slot == slot)
             {
                 // The card just destroyed stays in view while the attack is shown.
-                DrawCard(bounds, _attack.Blocker!, 0, colors.Card.Dimmed);
+                _cards.Draw(bounds, _attack.Blocker!, 0, colors.Card.Dimmed);
                 _rounded.Outline(_sprites, bounds, Style.Corners.Card, Style.Borders.Hit, colors.Hit);
             }
             else
@@ -1197,9 +1142,7 @@ internal sealed class GameBoardScene : IScene
         float centre = design.Center.X * scale + offset.X;
         int x = (int)Math.Clamp(MathF.Round(centre - width / 2f), 0, Math.Max(0, view.Width - width));
         int bottom = (int)MathF.Round(design.Bottom * scale + offset.Y);
-        _largeCard = true;
-        DrawHandCard(over, new Rectangle(x, bottom - height, width, height));
-        _largeCard = false;
+        DrawHandCard(over, new Rectangle(x, bottom - height, width, height), large: true);
     }
 
     /// <summary>Draws the card a right click enlarged, at its exact size in the middle of the window.</summary>
@@ -1214,15 +1157,14 @@ internal sealed class GameBoardScene : IScene
             _settings.Colors.Shadow * Layout.ZoomDimFraction);
         Rectangle bounds = ZoomBounds();
         Glow(bounds, Style.Corners.Card, Color.White);
-        _largeCard = true;
-        DrawCard(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face);
-        _largeCard = false;
+        _cards.Draw(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face, look: CardLook.Large);
     }
 
     /// <summary>Draws one card of the player's hand.</summary>
     /// <param name="index">The card's position in the hand.</param>
     /// <param name="bounds">Where to draw it.</param>
-    private void DrawHandCard(int index, Rectangle bounds)
+    /// <param name="large">True for a card drawn with larger rules text, as a hovered one is.</param>
+    private void DrawHandCard(int index, Rectangle bounds, bool large = false)
     {
         CardDefinition card = _match[Side.Player].Hand[index];
         bool playable = CanDrag(index);
@@ -1239,17 +1181,10 @@ internal sealed class GameBoardScene : IScene
         // A card in hand is never dimmed, whether or not it can be cast; only its glow says so.
         Color tint = Color.White;
         // The simpler card is for a card at rest; one raised or dragged shows everything.
-        _compactCard = Layout.CompactHand && !dragged && _hovered != index && !(index < _raise.Count && _raise[index] > 0);
-        _costBlocked = !playable;
-        try
-        {
-            DrawCard(bounds, card, card.Defense, colors.Face, selected: dragged && playable, tint: tint);
-        }
-        finally
-        {
-            _compactCard = false;
-            _costBlocked = false;
-        }
+        bool compact = Layout.CompactHand && !dragged && _hovered != index && !(index < _raise.Count && _raise[index] > 0);
+        CardLook look = (compact ? CardLook.Compact : CardLook.Normal) | (playable ? CardLook.Normal : CardLook.CostBlocked)
+            | (large ? CardLook.Large : CardLook.Normal);
+        _cards.Draw(bounds, card, card.Defense, colors.Face, selected: dragged && playable, tint: tint, look: look);
     }
 
     /// <summary>
@@ -1297,68 +1232,6 @@ internal sealed class GameBoardScene : IScene
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: BoardTransform());
     }
 
-    /// <summary>
-    /// Fades each sleep icon in while its creature is asleep, and out once the turn has ended.
-    /// </summary>
-    /// <param name="seconds">Time since the previous update.</param>
-    private void FadeSleepers(float seconds)
-    {
-        SleepStyle sleep = Style.Sleep;
-        foreach (Side side in new[] { Side.Opponent, Side.Player })
-        {
-            for (int slot = 0; slot < _match.Rules.BoardSlots; slot++)
-            {
-                (float level, float age) = _sleepers.GetValueOrDefault((side, slot));
-                bool asleep = _match.IsAsleep(side, slot);
-                level = Math.Clamp(
-                    level + (asleep ? seconds / sleep.FadeInSeconds : -seconds / sleep.FadeOutSeconds), 0, 1);
-
-                // The icon goes at once with a creature that has left the board.
-                if (level > 0 && _match[side].CardAt(slot) is not null)
-                    _sleepers[(side, slot)] = (level, age + seconds);
-                else
-                    _sleepers.Remove((side, slot));
-            }
-        }
-    }
-
-    /// <summary>Draws the sleep animation in the middle of each creature that has one showing.</summary>
-    private void DrawSleepers()
-    {
-        foreach (((Side side, int slot), (float level, float age)) in _sleepers)
-            DrawSleep(SlotBounds(side, slot).Center.ToVector2(), age, level);
-    }
-
-    /// <summary>Draws one frame of the sleep animation.</summary>
-    /// <param name="middle">The middle of the sleeping card.</param>
-    /// <param name="age">How long the icon has been showing, in seconds.</param>
-    /// <param name="level">How far it has faded in, from 0 to 1.</param>
-    private void DrawSleep(Vector2 middle, float age, float level)
-    {
-        SleepStyle sleep = Style.Sleep;
-        float loop = age / sleep.CycleSeconds % 1;
-        float opacity = sleep.OpacityFraction * level;
-        foreach (SleepPiece piece in sleep.Pieces)
-        {
-            float size = 1;
-            if (piece.AppearFraction is { } appear)
-            {
-                if (loop < appear)
-                    continue;
-
-                // Grows past its size and settles back.
-                float grown = Math.Min(1, (loop - appear) / sleep.PopFraction);
-                size = grown + sleep.PopOvershootFraction * MathF.Sin(grown * MathF.PI);
-            }
-
-            Texture2D image = _data.LoadTexture(_device, piece.Image);
-            float lift = piece.Bob * MathF.Sin((loop + piece.PhaseFraction) * MathHelper.TwoPi);
-            _sprites.Draw(image, middle + new Vector2(piece.X, piece.Y + lift) * sleep.Scale, null, Color.White * opacity,
-                MathHelper.ToRadians(piece.TiltDegrees), new Vector2(image.Width / 2f, image.Height / 2f),
-                piece.Width / image.Width * size * sleep.Scale, SpriteEffects.None, 0);
-        }
-    }
-
     /// <summary>Draws a soft light spreading out from a rounded rectangle.</summary>
     /// <param name="area">The rectangle.</param>
     /// <param name="radius">Its corner radius.</param>
@@ -1376,542 +1249,6 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>
-    /// Draws a card's face: an accent bar, type and cost, name, what a spell does, and a creature's numbers.
-    /// </summary>
-    /// <param name="bounds">Where to draw the card.</param>
-    /// <param name="card">The card to draw.</param>
-    /// <param name="defense">The defense left after any damage.</param>
-    /// <param name="face">The background colour.</param>
-    /// <param name="ready">True for a creature that can attack this turn.</param>
-    /// <param name="selected">True for the card being dragged.</param>
-    /// <param name="tint">A brightness tint that applies to the entire card.</param>
-    private void DrawCard(Rectangle bounds, CardDefinition card, int defense, Color face,
-        bool ready = false, bool selected = false, Color? tint = null)
-    {
-        if (card.Color is not null)
-        {
-            DrawFramedCard(bounds, card, defense, face, ready, selected, tint ?? Color.White);
-            return;
-        }
-
-        CardColors colors = _settings.Colors.Card;
-        CardStyle style = Style.Card;
-        BoardText text = _settings.Text;
-        bool spell = card.IsSpell;
-        Color accent = spell ? colors.SpellAccent : colors.CreatureAccent;
-        Color main = face == colors.Dimmed ? colors.Muted : colors.Text;
-
-        _rounded.Fill(_sprites, bounds, Style.Corners.Card, Shade(face));
-        _rounded.Outline(_sprites, bounds, Style.Corners.Card, Style.Borders.Card,
-            Shade(selected ? colors.Selected : ready ? colors.Ready : colors.Edge));
-
-        int inset = (int)MathF.Round(bounds.Width * style.InsetFraction);
-        int width = bounds.Width - 2 * inset;
-        int left = bounds.X + inset;
-        Fill(new Rectangle(left, bounds.Y + style.AccentTop, width, style.AccentThickness),
-            Shade(selected ? colors.Selected : accent));
-
-        int y = bounds.Y + style.TypeTop;
-        Line(Fill(spell ? text.SpellType : text.CreatureType, ("cost", card.Cost)), y, style.DetailTextSize, accent);
-        y += style.DetailLineHeight + style.TypeGap;
-        foreach (string row in _cardFont.Wrap(card.Name, style.NameTextSize, width, style.NameLines))
-        {
-            Line(row, y, style.NameTextSize, main);
-            y += style.NameLineHeight;
-        }
-
-        int bottom = bounds.Bottom - style.BottomMargin - style.NameLineHeight;
-        if (spell)
-        {
-            string summary = SpellSummary(card);
-            // Under the room for a two line name, so that descriptions line up from card to card.
-            y = bounds.Y + style.TypeTop + style.DetailLineHeight + style.DescriptionGap
-                + style.NameLines * style.NameLineHeight;
-            foreach (string row in _cardFont.Wrap(summary, style.DetailTextSize, width, style.DescriptionLines))
-            {
-                Line(row, y, style.DetailTextSize, colors.Muted);
-                y += style.DetailLineHeight;
-            }
-        }
-        else
-        {
-            string attack = Fill(text.Stats, ("attack", card.Attack));
-            Line(attack, bottom, style.NameTextSize, main);
-            float after = _cardFont.Width(attack, style.NameTextSize);
-            _cardFont.DrawLeft(_sprites, $"{defense}", new Vector2(left + after, bottom), style.NameTextSize,
-                Shade(defense < card.Defense ? colors.Damaged : defense > card.Defense ? colors.Boosted : main));
-        }
-
-        if (ready && !spell)
-        {
-            int readySize = style.DetailTextSize - style.ReadySizeReduction;
-            float label = _cardFont.Width(text.Ready, readySize);
-            // Sits on the bottom line, at the right.
-            _cardFont.DrawLeft(_sprites, text.Ready,
-                new Vector2(bounds.Right - inset - label, bottom + style.ReadyDrop), readySize, Shade(colors.Ready));
-        }
-
-        Color Shade(Color color) => tint is { } shade ? Multiply(color, shade) : color;
-
-        void Line(string words, int top, int size, Color color) =>
-            _cardFont.DrawLeft(_sprites, words, new Vector2(left, top), size, Shade(color), width);
-    }
-
-    /// <summary>
-    /// Draws a coloured card: its frame image, then its name, cost, type, rules text and numbers where the
-    /// frame file says.
-    /// </summary>
-    /// <param name="bounds">Where to draw the card.</param>
-    /// <param name="card">The card to draw; its colour picks the frame.</param>
-    /// <param name="defense">The defense left after any damage.</param>
-    /// <param name="face">The plain card colour that marks a sleeping or uncastable card.</param>
-    /// <param name="ready">True for a creature that can attack this turn.</param>
-    /// <param name="selected">True for the card being dragged.</param>
-    /// <param name="brightness">The brightness tint for the whole card.</param>
-    /// <exception cref="InvalidDataException">The card's colour has no frame.</exception>
-    private void DrawFramedCard(Rectangle bounds, CardDefinition card, int defense, Color face,
-        bool ready, bool selected, Color brightness)
-    {
-        CardFrameSettings frame = _frames;
-        CardColors colors = _settings.Colors.Card;
-        if (!frame.Frames.TryGetValue(card.Color!, out string? image))
-        {
-            throw new InvalidDataException(
-                $"Card \"{card.Id}\" has the color \"{card.Color}\", but {_settings.CardFrames} has no frame for it.");
-        }
-
-        Color stateTint = face == colors.Dimmed ? frame.DimmedTint : face == colors.Spent ? frame.SpentTint : Color.White;
-        Color tint = Multiply(stateTint, brightness);
-        bool compact = _compactCard;
-        Texture2D art = _data.LoadMippedTexture(_device, image);
-        // The simpler card has no picture window: its bands of the frame are put together again, shorter.
-        Func<float, float> place = y => y;
-        if (compact)
-            place = DrawCompactFrame(art, bounds, tint, !card.IsSpell, Color.White);
-        else
-            _sprites.Draw(art, bounds, tint);
-
-        // A card with no attack and defense has no notch for them: it is filled in with the rules box's colour.
-        if (card.IsSpell)
-            FillNotch(art, bounds, tint, place);
-
-        // A full card shows its art in the frame's picture window, cut to fill it.
-        if (!compact && _cardArt.TryGetValue(card.Id, out string? artFile))
-        {
-            FrameWindow window = frame.ArtWindow;
-            float unit = bounds.Width / frame.Width;
-            var area = new Rectangle((int)MathF.Round(bounds.X + window.X * unit), (int)MathF.Round(bounds.Y + window.Y * unit),
-                (int)MathF.Round(window.Width * unit), (int)MathF.Round(window.Height * unit));
-            Texture2D picture = _data.LoadMippedTexture(_device, artFile);
-            float fit = (float)area.Width / area.Height;
-            int cutWidth = Math.Min(picture.Width, (int)MathF.Round(picture.Height * fit));
-            int cutHeight = Math.Min(picture.Height, (int)MathF.Round(picture.Width / fit));
-            var source = new Rectangle((picture.Width - cutWidth) / 2, (picture.Height - cutHeight) / 2, cutWidth, cutHeight);
-            _sprites.Draw(picture, area, source, tint);
-        }
-
-        if (selected || ready)
-            _rounded.Outline(_sprites, bounds, Style.Corners.Card, Style.Borders.Card,
-                Multiply(selected ? colors.Selected : colors.Ready, brightness));
-
-        float scale = bounds.Width / frame.Width;
-        Color ink = Multiply(frame.TextColor, tint);
-        bool spell = card.IsSpell;
-
-        // Frame positions are baselines, as in an SVG; the font draws from the top of the line.
-        Vector2 Top(float x, float baseline, float size) =>
-            new(bounds.X + x * scale, bounds.Y + (baseline - size * _cardFont.BaselineFraction) * scale);
-
-        FrameLine name = compact ? frame.Compact.Name : frame.Name;
-        if (compact)
-        {
-            // Two lines of room, always, so every card in hand looks alike; a short name leaves the second empty.
-            List<string> rows = SplitName(card.Name, frame.Compact.NameFirstLineCharacters);
-            // Every line is the size the longest needs to fit, so the lines of one name match.
-            float fit = rows.Min(row => Math.Min(1f,
-                name.MaxWidth * scale / Math.Max(1f, _cardFont.Width(row, name.Size * scale))));
-            for (int row = 0; row < rows.Count; row++)
-            {
-                _cardFont.DrawLeft(_sprites, rows[row],
-                    Top(name.X, name.Y + row * frame.Compact.NameLineHeight, name.Size), name.Size * scale * fit, ink);
-            }
-        }
-        else
-        {
-            _cardFont.DrawLeft(_sprites, card.Name, Top(name.X, name.Y, name.Size), name.Size * scale, ink,
-                name.MaxWidth * scale);
-        }
-
-        FrameLine cost = frame.Cost;
-        if (compact)
-        {
-            DrawCompactCostCircle(art, bounds, tint, ink);
-            Vector2 middle = CompactCostMiddle(bounds);
-            _cardFont.DrawMiddle(_sprites, $"{card.Cost}", middle, frame.Compact.CostSize * scale, ink);
-        }
-        else
-        {
-            if (_costBlocked)
-            {
-                // A dark red circle on the frame's own, just inside its ring.
-                float radius = cost.Size * 0.78f * scale;
-                Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * 0.33f) * scale);
-                var disc = new Rectangle((int)MathF.Round(at.X - radius), (int)MathF.Round(at.Y - radius),
-                    (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
-                _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(frame.BlockedCostColor, tint));
-            }
-
-            _cardFont.DrawCentred(_sprites, $"{card.Cost}",
-                Top(cost.X, cost.Y, cost.Size) + new Vector2(0, cost.Size * scale * 0.5f), cost.Size * scale, ink);
-        }
-
-        // A full card shows its set's icon at the right of the type bar; the card in hand has no room for it.
-        if (!compact && _setIcons.TryGetValue(card.Id.Split('-')[0], out string? iconFile))
-        {
-            FrameIcon icon = frame.SetIcon;
-            var area = new Rectangle((int)MathF.Round(bounds.X + icon.X * scale), (int)MathF.Round(bounds.Y + icon.Y * scale),
-                (int)MathF.Round(icon.Size * scale), (int)MathF.Round(icon.Size * scale));
-            RarityStyle? style = card.Rarity is { } rarity
-                ? _raritySettings.Rarities.First(known => known.Name == rarity) : null;
-            if (style is null)
-            {
-                _sprites.Draw(_data.LoadMippedTexture(_device, iconFile), area, tint);
-            }
-            else
-            {
-                // A card with a rarity has its set icon in the rarity's colours, on a picture with room for a glow:
-                // drawn larger by that room, so the icon itself stays the same size.
-                Texture2D painted = _data.LoadRarityIcon(_device, iconFile, _raritySettings, style);
-                float grow = painted.Width / (float)_data.LoadTexture(_device, iconFile).Width;
-                float room = area.Width * (grow - 1) / 2;
-                _sprites.Draw(painted, new Rectangle(
-                    (int)MathF.Round(area.X - room), (int)MathF.Round(area.Y - room),
-                    (int)MathF.Round(area.Width * grow), (int)MathF.Round(area.Height * grow)), tint);
-            }
-        }
-
-        FrameLine type = compact ? frame.Compact.Type : frame.Type;
-        string kind = KindText(card);
-        if (compact)
-            kind = Ellipsize(kind, type.Size, type.MaxWidth);
-        // In the hand view the type is centred between the lines above and below it.
-        float typeBaseline = compact
-            ? (place(frame.Compact.TypeBarTop) + place(frame.Compact.TypeBarBottom) + _cardFont.CapHeightFraction * type.Size) / 2
-            : type.Y;
-        _cardFont.DrawLeft(_sprites, kind, Top(type.X, typeBaseline, type.Size), type.Size * scale, ink,
-            compact ? float.MaxValue : type.MaxWidth * scale);
-
-        if (spell)
-        {
-            BoardText text = _settings.Text;
-            string summary = SpellSummary(card);
-            FrameRules rules = compact ? frame.Compact.Rules : frame.Rules;
-            int row = 0;
-            List<string> lines;
-            if (_largeCard && !compact)
-                (rules, lines) = FitLargeRules(summary, rules, frame.LargeRules);
-            else
-                lines = WrapRules(summary, rules);
-            if (compact)
-                lines = LimitRules(lines, rules, frame.Compact.RulesLines);
-            foreach (string line in lines)
-            {
-                _cardFont.DrawLeft(_sprites, line,
-                    Top(rules.X, rules.Y + row * rules.LineHeight, rules.Size), rules.Size * scale, ink);
-                row++;
-            }
-        }
-        else
-        {
-            FrameLine stats = compact ? frame.Compact.Stats : frame.Stats;
-            string attack = Fill(_settings.Text.Stats, ("attack", card.Attack));
-            float size = stats.Size * scale;
-            float total = _cardFont.Width(attack, size) + _cardFont.Width($"{defense}", size);
-            Vector2 start = Top(stats.X, stats.Y, stats.Size) - new Vector2(total / 2, 0);
-            _cardFont.DrawLeft(_sprites, attack, start, size, ink);
-            Color number = defense < card.Defense ? frame.DamagedColor
-                : defense > card.Defense ? frame.BoostedColor : frame.TextColor;
-            _cardFont.DrawLeft(_sprites, $"{defense}", start + new Vector2(_cardFont.Width(attack, size), 0), size,
-                Multiply(number, tint));
-        }
-    }
-
-    /// <summary>
-    /// Draws a frame without its picture window, in the bands the frames file cuts it into, and says where the
-    /// parts of the full frame that remain now are.
-    /// </summary>
-    /// <param name="art">The frame image.</param>
-    /// <param name="bounds">Where the card goes.</param>
-    /// <param name="tint">The tint for the whole card.</param>
-    /// <returns>A function from a height on the full frame, in frame units, to the same place on this card.</returns>
-    private Func<float, float> DrawCompactFrame(Texture2D art, Rectangle bounds, Color tint, bool cutout, Color ink)
-    {
-        CardFrameSettings frame = _frames;
-        FrameCompact compact = frame.Compact;
-        float[] cuts = compact.Cuts;
-        // How tall each band is on the new card: bands 1, 5 and 7 stretch, band 3 goes, the others stay as they are.
-        float[] length = new float[cuts.Length - 1];
-        for (int i = 0; i < length.Length; i++)
-            length[i] = i == 3 ? 0 : cuts[i + 1] - cuts[i];
-
-        length[1] += (compact.NameLines - 1) * compact.NameLineHeight;
-        length[5] += compact.TypeExtra;
-        length[7] += compact.RulesExtra;
-        float[] start = new float[length.Length];
-        for (int i = 1; i < length.Length; i++)
-            start[i] = start[i - 1] + length[i - 1];
-
-        float scale = bounds.Width / frame.Width;
-        float pixels = art.Height / frame.Height;
-        int Row(float units) => bounds.Y + (int)MathF.Round(units * scale);
-        for (int i = 0; i < length.Length; i++)
-        {
-            if (i == 3)
-                continue;
-
-            int top = Row(start[i]);
-            var from = new Rectangle(0, (int)MathF.Round(cuts[i] * pixels), art.Width,
-                (int)MathF.Round((cuts[i + 1] - cuts[i]) * pixels));
-            _sprites.Draw(art, new Rectangle(bounds.X, top, bounds.Width, Row(start[i] + length[i]) - top), from, tint);
-        }
-
-        // A height moves with the top of the band it is in.
-        Func<float, float> place = y =>
-        {
-            for (int i = 0; i < length.Length; i++)
-            {
-                if (i != 3 && y >= cuts[i] && y < cuts[i + 1])
-                    return start[i] + (y - cuts[i]) + 0;
-            }
-
-            return y;
-        };
-
-        return place;
-    }
-
-    /// <summary>Fills in the notch for attack and defense in the corner of the frame's rules box.</summary>
-    /// <param name="art">The frame image.</param>
-    /// <param name="bounds">Where the card goes.</param>
-    /// <param name="tint">The tint for the whole card.</param>
-    /// <param name="place">Where a height on the full frame is on this card.</param>
-    private void FillNotch(Texture2D art, Rectangle bounds, Color tint, Func<float, float> place)
-    {
-        float scale = bounds.Width / _frames.Width;
-        FrameNotch notch = _frames.Notch;
-        Color box = Multiply(SampleFrame(art, notch.SampleX, notch.SampleY), tint);
-        int left = bounds.X + (int)MathF.Round(notch.Left * scale);
-        int top = bounds.Y + (int)MathF.Round(place(notch.Top) * scale);
-        var area = new Rectangle(left, top, bounds.X + (int)MathF.Round(notch.Right * scale) - left,
-            bounds.Y + (int)MathF.Round(place(notch.Bottom) * scale) - top);
-        _rounded.Fill(_sprites, area, (int)MathF.Round(notch.CornerRadius * scale), box);
-    }
-
-    /// <summary>Reads one pixel of a frame image.</summary>
-    /// <param name="art">The frame image.</param>
-    /// <param name="x">Across, in frame units.</param>
-    /// <param name="y">Down, in frame units.</param>
-    /// <returns>Its colour.</returns>
-    private Color SampleFrame(Texture2D art, float x, float y)
-    {
-        if (_frameInk.TryGetValue((art, x, y), out Color known))
-            return known;
-
-        var pixel = new Color[1];
-        float pixels = art.Width / _frames.Width;
-        art.GetData(0, new Rectangle((int)(x * pixels), (int)(y * pixels), 1, 1), pixel, 0, 1);
-        return _frameInk[(art, x, y)] = pixel[0];
-    }
-
-    /// <summary>The middle of the larger cost circle: the card's margin in from its top and right edges.</summary>
-    /// <param name="bounds">Where the card goes.</param>
-    /// <returns>The point, in design pixels.</returns>
-    private Vector2 CompactCostMiddle(Rectangle bounds)
-    {
-        FrameCompact compact = _frames.Compact;
-        float radius = compact.CostRadius * bounds.Width / _frames.Width;
-        return new Vector2(bounds.Right - compact.CostMargin - radius, bounds.Y + compact.CostMargin + radius);
-    }
-
-    /// <summary>
-    /// Covers the frame's own cost circle with plain frame colour and draws a larger one, for the hand view.
-    /// </summary>
-    /// <param name="art">The frame image.</param>
-    /// <param name="bounds">Where the card goes.</param>
-    /// <param name="tint">The tint for the whole card.</param>
-    /// <param name="ink">The colour of the ring.</param>
-    private void DrawCompactCostCircle(Texture2D art, Rectangle bounds, Color tint, Color ink)
-    {
-        CardFrameSettings frame = _frames;
-        FrameCompact compact = frame.Compact;
-        float scale = bounds.Width / frame.Width;
-        // The header's plain colour, just left of the circle.
-        Color plain = SampleFrame(art, frame.Cost.X - compact.CostCoverOffset, frame.Cost.Y);
-
-        float radius = frame.Cost.Size + 2;
-        int left = bounds.X + (int)MathF.Floor((frame.Cost.X - radius) * scale);
-        int top = bounds.Y + (int)MathF.Floor((frame.Cost.Y - radius) * scale);
-        var old = new Rectangle(left, top, bounds.X + (int)MathF.Ceiling((frame.Cost.X + radius) * scale) - left,
-            bounds.Y + (int)MathF.Ceiling((frame.Cost.Y + radius) * scale) - top);
-        Fill(old, Multiply(plain, tint));
-
-        float r = compact.CostRadius * scale;
-        Vector2 middle = CompactCostMiddle(bounds);
-        var ring = new Rectangle((int)MathF.Round(middle.X - r), (int)MathF.Round(middle.Y - r),
-            (int)MathF.Round(2 * r), (int)MathF.Round(2 * r));
-        if (_costBlocked)
-            _rounded.Fill(_sprites, ring, ring.Width / 2, Multiply(frame.BlockedCostColor, tint));
-
-        _rounded.Outline(_sprites, ring, ring.Width / 2, Math.Max(1, (int)MathF.Round(2 * scale)), ink);
-    }
-
-    /// <summary>
-    /// Splits a card's name for the hand: as many whole words as fit in the first line's character limit (a first word
-    /// longer than that still goes on it alone), and the rest on the second line.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    /// <param name="limit">The most characters, spaces included, on the first line.</param>
-    /// <returns>One or two lines.</returns>
-    private static List<string> SplitName(string name, int limit)
-    {
-        string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string first = words.Length > 0 ? words[0] : "";
-        int taken = Math.Min(words.Length, 1);
-        while (taken < words.Length && first.Length + 1 + words[taken].Length <= limit)
-            first += " " + words[taken++];
-
-        List<string> lines = [first];
-        if (taken < words.Length)
-            lines.Add(string.Join(' ', words.Skip(taken)));
-
-        return lines;
-    }
-
-    /// <summary>Cuts a line of text short with "..." if it is wider than the room.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="size">The text size, in frame units.</param>
-    /// <param name="room">The room, in frame units.</param>
-    /// <returns>The text, or its start and "...".</returns>
-    private string Ellipsize(string text, float size, float room)
-    {
-        if (_cardFont.Width(text, size) <= room)
-            return text;
-
-        while (text.Length > 0 && _cardFont.Width(text + "...", size) > room)
-            text = text[..^1];
-
-        return text.TrimEnd() + "...";
-    }
-
-    /// <summary>
-    /// Keeps the first lines of rules text that fit, and ends the last with "..." if anything is left out or a line
-    /// is too long for its room.
-    /// </summary>
-    /// <param name="lines">The wrapped lines.</param>
-    /// <param name="rules">Where the text goes, which says how much room each line has.</param>
-    /// <param name="most">The most lines to keep.</param>
-    /// <returns>The lines to draw.</returns>
-    private List<string> LimitRules(List<string> lines, FrameRules rules, int most)
-    {
-        List<string> kept = lines.Take(most).ToList();
-        for (int i = 0; i < kept.Count; i++)
-        {
-            float baseline = rules.Y + i * rules.LineHeight;
-            float room = baseline + rules.LineHeight * 0.3f > rules.CutoutTop
-                ? rules.CutoutX - rules.CutoutGap - rules.X
-                : rules.MaxWidth;
-            bool last = i == kept.Count - 1;
-            bool cut = last && lines.Count > most;
-            string line = kept[i];
-            if (!cut && _cardFont.Width(line, rules.Size) <= room)
-                continue;
-
-            if (cut || _cardFont.Width(line, rules.Size) > room)
-            {
-                string text = line;
-                while (text.Length > 0 && _cardFont.Width(text + "...", rules.Size) > room)
-                    text = text[..^1];
-
-                kept[i] = text.TrimEnd() + "...";
-            }
-        }
-
-        return kept;
-    }
-
-    /// <summary>
-    /// Breaks rules text into lines, keeping the lines that reach the frame's lower right notch short of it.
-    /// </summary>
-    /// <param name="text">The rules text.</param>
-    /// <param name="rules">Where the text goes.</param>
-    /// <returns>The lines, in frame units.</returns>
-    private List<string> WrapRules(string text, FrameRules rules)
-    {
-        List<string> lines = [];
-        string current = "";
-        foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            string tryLine = current.Length == 0 ? word : $"{current} {word}";
-            float baseline = rules.Y + lines.Count * rules.LineHeight;
-            // A line whose lower edge dips into the notch must end before it.
-            float room = baseline + rules.LineHeight * 0.3f > rules.CutoutTop
-                ? rules.CutoutX - rules.CutoutGap - rules.X
-                : rules.MaxWidth;
-            if (current.Length > 0 && _cardFont.Width(tryLine, rules.Size) > room)
-            {
-                lines.Add(current);
-                current = word;
-            }
-            else
-            {
-                current = tryLine;
-            }
-        }
-
-        if (current.Length > 0)
-            lines.Add(current);
-        return lines;
-    }
-
-    /// <summary>
-    /// Lays out rules text for a hovered or enlarged card: as large as the frame's large-text scale allows, but smaller
-    /// (down to the usual size) if the text would then reach below the lowest line the frame allows.
-    /// </summary>
-    /// <param name="text">The rules text.</param>
-    /// <param name="rules">Where the text goes at its usual size.</param>
-    /// <param name="large">How much larger it may be, and the lowest line it may reach.</param>
-    /// <returns>The text's place at the size chosen, and its lines.</returns>
-    private (FrameRules Rules, List<string> Lines) FitLargeRules(string text, FrameRules rules, FrameLargeRules large)
-    {
-        for (float scale = large.Scale; scale > 1; scale -= 0.05f)
-        {
-            FrameRules bigger = rules with { Size = rules.Size * scale, LineHeight = rules.LineHeight * scale };
-            List<string> lines = WrapRules(text, bigger);
-            if (bigger.Y + (lines.Count - 1) * bigger.LineHeight <= large.LastBaseline)
-                return (bigger, lines);
-        }
-
-        return (rules, WrapRules(text, rules));
-    }
-
-    /// <summary>Multiplies one colour by another, as a sprite tint does.</summary>
-    private static Color Multiply(Color color, Color tint) => new(
-        color.R * tint.R / 255, color.G * tint.G / 255, color.B * tint.B / 255, color.A * tint.A / 255);
-
-    /// <summary>Says what a spell does, in the words of the board.</summary>
-    /// <param name="card">The spell.</param>
-    /// <returns>One line of rules text.</returns>
-    private string SpellSummary(CardDefinition card)
-    {
-        BoardText text = _settings.Text;
-        return card.Damage > 0 ? Fill(text.DamageSummary, ("damage", card.Damage))
-            : card.DefenseBonus > 0 ? Fill(text.BonusSummary, ("bonus", card.DefenseBonus))
-            : card.Heal > 0 ? Fill(text.HealSummary, ("heal", card.Heal))
-            : card.Draw > 0 ? Fill(text.DrawSummary, ("draw", card.Draw))
-            : Fill(text.ManaSummary, ("mana", card.Mana));
-    }
-
     /// <summary>Draws the interrupts waiting on the stack, the newest on top, in the middle of the board.</summary>
     private void DrawStack()
     {
@@ -1927,7 +1264,7 @@ internal sealed class GameBoardScene : IScene
         {
             var bounds = new Rectangle(left + i * style.Step, top, style.CardWidth, style.CardHeight);
             Glow(bounds, Style.Corners.Card);
-            DrawCard(bounds, stack[i].Card, 0, _settings.Colors.Card.Face);
+            _cards.Draw(bounds, stack[i].Card, 0, _settings.Colors.Card.Face);
         }
     }
 
@@ -2112,7 +1449,7 @@ internal sealed class GameBoardScene : IScene
         Text(winner == Side.Player ? text.Victory : text.Defeat, centre - new Vector2(0, result.TitleRise),
             result.TitleTextSize, colors.OverlayText);
         string loser = _sides[Match.Other(winner)].Character.Name;
-        Text(Fill(_match.LostByEmptyDeck ? text.OutOfCards : text.OutOfLife, ("loser", loser)),
+        Text(Template.Fill(_match.LostByEmptyDeck ? text.OutOfCards : text.OutOfLife, ("loser", loser)),
             centre, result.ReasonTextSize, colors.OverlayText);
         DrawButton(Layout.PlayAgainButton.Bounds,
             _campaign.HasNextBattle(winner) ? text.NextBattle : text.PlayAgain);
@@ -2144,18 +1481,13 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>How wide the row of slots is.</summary>
-    private int SlotsRowWidth()
-    {
-        int slots = _match.Rules.BoardSlots;
-        return slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap;
-    }
+    private int SlotsRowWidth() => BoardGeometry.SlotsRowWidth(Layout, _match.Rules.BoardSlots);
 
     /// <summary>The width of a card in hand: that of <c>handFullCount</c> cards and the gaps between them filling the row of slots.</summary>
-    private int HandCardWidth => (int)MathF.Round(
-        (SlotsRowWidth() - (Layout.HandFullCount - 1) * Layout.HandGap) / (float)Layout.HandFullCount);
+    private int HandCardWidth => BoardGeometry.HandCardWidth(Layout, SlotsRowWidth());
 
     /// <summary>The height of a card in hand, in the proportions of a slot.</summary>
-    private int HandCardHeight => (int)MathF.Round(HandCardWidth * (float)Layout.SlotHeight / Layout.SlotWidth);
+    private int HandCardHeight => BoardGeometry.HandCardHeight(Layout, HandCardWidth);
 
     /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
     private int OpponentSlotsTop() => (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
@@ -2225,15 +1557,10 @@ internal sealed class GameBoardScene : IScene
     private Rectangle RowBounds(int index, int count, int y, int width, int height)
     {
         // Cards may overlap as far as what the hand is sorted by stays visible, and the row never grows past the slots.
-        float full = width + Layout.HandGap;
-        float step = Math.Clamp(HandVisibleWidth(width), full * Layout.HandMinSpreadFraction, full);
-        if (count > 1)
-            step = Math.Min(step, (SlotsRowWidth() - width) / (float)(count - 1));
+        float step = BoardGeometry.HandStep(Layout, width, HandVisibleWidth(width), count, SlotsRowWidth());
         // The hand is centred under the slots, wherever they are.
-        int slots = _match.Rules.BoardSlots;
-        float middle = SlotsLeft() + (slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap) / 2f;
-        float left = middle - (width + step * (count - 1)) / 2;
-        return new Rectangle((int)(left + index * step), y, width, height);
+        float middle = SlotsLeft() + SlotsRowWidth() / 2f;
+        return new Rectangle(BoardGeometry.RowLeft(middle, width, step, index, count), y, width, height);
     }
 
     /// <summary>
@@ -2261,20 +1588,6 @@ internal sealed class GameBoardScene : IScene
         return Math.Min(width, most + Layout.HandVisiblePadding);
     }
 
-    /// <summary>The words on a framed card's type line.</summary>
-    /// <param name="card">The card.</param>
-    /// <returns>Its type, and sub-type if it has one.</returns>
-    private string KindText(CardDefinition card)
-    {
-        BoardText words = _settings.Text;
-        return card.Type == CardType.Interrupt ? words.FrameInterrupt
-            : card.Type == CardType.Ritual ? words.FrameRitual
-            : card.Type == CardType.Charm ? words.FrameCharm
-            : card.Type == CardType.Relic ? words.FrameRelic
-            : card.Subtype is { } subtype ? $"{words.FrameCreature} - {subtype.ToUpperInvariant()}"
-            : words.FrameCreature;
-    }
-
     /// <summary>How far right of a card's left edge the part the hand is sorted by reaches.</summary>
     /// <param name="card">The card.</param>
     /// <param name="width">The card's width in design pixels.</param>
@@ -2288,10 +1601,10 @@ internal sealed class GameBoardScene : IScene
             "Name" => frame.Name.X + Math.Min(_cardFont.Width(card.Name, frame.Name.Size),
                 frame.Name.MaxWidth > 0 ? frame.Name.MaxWidth : float.MaxValue),
             "Cost" => frame.Cost.X + frame.Cost.Size,
-            "Type" => frame.Type.X + Math.Min(_cardFont.Width(KindText(card), frame.Type.Size),
+            "Type" => frame.Type.X + Math.Min(_cardFont.Width(_cards.Text.KindText(card), frame.Type.Size),
                 frame.Type.MaxWidth > 0 ? frame.Type.MaxWidth : float.MaxValue),
             "Attack" or "Defense" => frame.Stats.X + _cardFont.Width(
-                Fill(_settings.Text.Stats, ("attack", card.Attack)) + card.Defense, frame.Stats.Size) / 2,
+                Template.Fill(_settings.Text.Stats, ("attack", card.Attack)) + card.Defense, frame.Stats.Size) / 2,
             // The card's colour and rarity show along its whole edge, or nowhere, so only the margin is needed.
             _ => frame.Name.X
         };
@@ -2305,10 +1618,7 @@ internal sealed class GameBoardScene : IScene
     private (float Scale, Vector2 Offset) Fit()
     {
         Viewport view = _device.Viewport;
-        float scale = Math.Min(
-            (float)view.Width / _settings.DesignWidth, (float)view.Height / _settings.DesignHeight);
-        return (scale, new Vector2(
-            (view.Width - _settings.DesignWidth * scale) / 2, (view.Height - _settings.DesignHeight * scale) / 2));
+        return BoardGeometry.Fit(view.Width, view.Height, _settings.DesignWidth, _settings.DesignHeight);
     }
 
     /// <summary>The area in design pixels that is drawn on: the board, with black bars around it in a window of another shape.</summary>
@@ -2325,7 +1635,7 @@ internal sealed class GameBoardScene : IScene
     private Point ToDesign(Point window)
     {
         (float scale, Vector2 offset) = Fit();
-        return ((window.ToVector2() - offset) / scale).ToPoint();
+        return BoardGeometry.ToDesign(window, scale, offset);
     }
 
     /// <summary>Draws one line of text centred on a point.</summary>
@@ -2352,17 +1662,6 @@ internal sealed class GameBoardScene : IScene
         Fill(new Rectangle(area.X, area.Bottom - width, area.Width, width), color);
         Fill(new Rectangle(area.X, area.Y, width, area.Height), color);
         Fill(new Rectangle(area.Right - width, area.Y, width, area.Height), color);
-    }
-
-    /// <summary>Replaces the {names} in a line of text with values.</summary>
-    /// <param name="template">The line to fill in.</param>
-    /// <param name="values">The names without braces, each with its value.</param>
-    /// <returns>The filled line.</returns>
-    private static string Fill(string template, params (string Name, object Value)[] values)
-    {
-        foreach ((string name, object value) in values)
-            template = template.Replace($"{{{name}}}", $"{value}");
-        return template;
     }
 
     // The textures other than the pixel belong to GameData.

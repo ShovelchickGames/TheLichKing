@@ -29,3 +29,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 011 | 2026-12-03 | [The opponent's life counter and the player's mana counter stop touching](011-portrait-gap.md) | The opponent's portrait moves back up, to where the old window put it, from a new top margin in data. |
 | 012 | 2026-12-03 | [A smooth sort arrow, a closer sort button, and questions before leaving](012-sort-control-and-questions.md) | The sort arrow is smooth and follows the name; Esc asks to forfeit on the board and to exit on the title screen. |
 | 013 | 2026-12-03 | [Fixes from a code review](013-review-fixes.md) | Sort order, interrupt cost, settings checks, a version stamp for AppData, frame data and a resize guard are fixed. |
+| 014 | 2026-12-03 | [Splitting up the board scene](014-splitting-the-board-scene.md) | Card drawing, card text, geometry, life changes and sleep icons move out of the 2,400-line board scene; the pure parts get tests. |
